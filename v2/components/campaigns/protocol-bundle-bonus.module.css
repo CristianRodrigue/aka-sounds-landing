@@ -1,0 +1,31 @@
+.callout {
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 100%;
+  margin: 12px 0 0;
+  padding: 9px 16px 11px 12px;
+  border-left: 3px solid #dbff69;
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+  background: linear-gradient(118deg, #f8c4e0 0%, #efe3fa 47%, #d6fb75 100%);
+  color: #241728;
+}
+
+.label,
+.name,
+.callout strong { display: block; }
+
+.label {
+  font: 800 10px/1.2 ui-monospace, monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.callout strong {
+  margin-block: 3px 2px;
+  font: italic 700 clamp(20px, 2.15vw, 32px)/1.05 "Protocol Display", "Space Grotesk", sans-serif;
+  text-transform: uppercase;
+}
+
+.name {
+  font: 700 clamp(12px, 1.2vw, 15px)/1.25 "Space Grotesk", sans-serif;
+}

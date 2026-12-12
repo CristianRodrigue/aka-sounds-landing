@@ -5,6 +5,8 @@ import { ProductDetailPage } from "@/components/product-detail/product-detail-pa
 import { getProductDetailBySlug, productDetails } from "@/components/product-detail/product-data";
 import { createPageMetadata, SITE_URL } from "@/lib/seo";
 import { campaignPrice } from "@/lib/campaigns/halloween-2026";
+import { getChristmasOffer } from "@/lib/campaigns/christmas-2026";
+import { christmasPackPrice, isChristmasOfferActive } from "@/lib/campaigns/christmas-offer";
 import { connection } from "next/server";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -32,7 +34,12 @@ export default async function SoundPage({ params }: { params: Promise<{ slug: st
   if (!product) notFound();
 
   const productUrl = `${SITE_URL}/sounds/${product.slug}`;
-  const sale = campaignPrice(product.paddlePriceId);
+  const christmasOffer = getChristmasOffer();
+  const christmasSale = christmasOffer?.mode === "live" && isChristmasOfferActive(christmasOffer)
+    ? christmasPackPrice(product.paddlePriceId)
+    : null;
+  const halloweenSale = campaignPrice(product.paddlePriceId);
+  const sale = christmasSale ?? halloweenSale;
   const productJsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -52,7 +59,7 @@ export default async function SoundPage({ params }: { params: Promise<{ slug: st
       url: productUrl,
       priceCurrency: "USD",
       price: sale ? (sale.saleAmount / 100).toFixed(2) : product.currentPrice.replace(/[^0-9.]/g, ""),
-      ...(sale ? { priceValidUntil: "2026-11-02" } : {}),
+      ...(!christmasSale && halloweenSale ? { priceValidUntil: "2026-11-02" } : {}),
       availability: "https://schema.org/InStock",
     },
   };

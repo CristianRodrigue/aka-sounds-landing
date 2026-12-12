@@ -58,6 +58,10 @@ const verifiedRelations = [
   { priceId: "pri_01knt149kwqhp35wa0hwb4gwqn", productId: "pro_01knt11by8qqzskg701zgd7k2c" },
   { priceId: "pri_01m0zn4mcma11bnywpvcp2qfk0", productId: "pro_01m0zn4m2yj1b1a6hcec11762f" },
   { priceId: "pri_01m0zn4mt890s0fp4xym0jpj9s", productId: "pro_01m0zn4mjav7rq5hq620tkedmk" },
+  { priceId: "pri_01m9jxv13c2gre370accghvsrk", productId: "pro_01m9jxqea9ns2838srzaw61bhp" },
+  { priceId: "pri_01m9jxz05pr50b5e8n6mw0e073", productId: "pro_01m9jxwzakjnacbae81rvx6g42" },
+  { priceId: "pri_01m9jy248mkkxqxwt35fen161y", productId: "pro_01m9jy0kmsa6ndcma50m1rxr1p" },
+  { priceId: "pri_01m9jy2qk5t75q5mmeq4ty3awd", productId: "pro_01m9jy29xtpmt55cypymykqp2g" },
 ] as const;
 
 describe("G2A canonical commerce model", () => {

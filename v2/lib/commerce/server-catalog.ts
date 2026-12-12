@@ -2,13 +2,15 @@ import { canonicalOffers, catalogProducts } from "./catalog";
 import { fulfillmentPolicies } from "./fulfillment";
 import type { CommerceModel, FulfillmentPolicy, Offer } from "./types";
 import { resolvePaddleEnvironment } from "./paddle-customer";
+import { protocolCatalog } from "./protocol-catalog";
 
 export { canonicalOffers, catalogProducts };
 
+const protocol = protocolCatalog();
 export const canonicalCommerceModel: CommerceModel = {
-  products: catalogProducts,
-  offers: canonicalOffers,
-  fulfillmentPolicies,
+  products: [...catalogProducts, ...protocol.products],
+  offers: [...canonicalOffers, ...protocol.offers],
+  fulfillmentPolicies: [...fulfillmentPolicies, ...protocol.policies],
 };
 
 export function findOfferByPriceId(

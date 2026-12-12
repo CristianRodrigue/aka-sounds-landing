@@ -3,9 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { C6PurchaseModal, type C6ModalState } from "./c6-purchase-modal";
 import { commerceApiUrl } from "./commerce-api";
+import { ReturningCheckoutVerification } from "./returning-checkout-verification";
 import { halloweenCheckoutDiscount, halloweenProduct } from "@/lib/campaigns/halloween-2026";
 import { trackHalloween } from "@/lib/campaigns/halloween-analytics";
 import { useHalloweenSale } from "../campaigns/halloween-campaign";
+import { useChristmasPackOffer, useChristmasPreview, useChristmasReturningOffer } from "../campaigns/christmas-offer";
+import { isChristmasOfferActive } from "@/lib/campaigns/christmas-offer";
 import {
   isPaddleCheckoutCompletedEvent,
   paddleTransactionId,
@@ -17,12 +20,17 @@ type PaddleCheckout = {
     items: Array<{ priceId: string; quantity: number }>;
     customData?: { readonly purchase_session_id: string };
     discountId?: string;
+  } | {
+    transactionId: string;
+    customerAuthToken: string;
+    settings: { allowLogout: false; showAddDiscounts: false; variant: "multi-page" };
   }) => void;
   close?: () => void;
 };
 
 type PaddleApi = {
   Initialize: (options: { token: string; eventCallback: (event: PaddleCheckoutEvent) => void }) => void;
+  Environment?: { set(environment: "sandbox"): void };
   Checkout: PaddleCheckout;
 };
 
@@ -45,6 +53,7 @@ declare global {
   interface Window {
     Paddle?: PaddleApi;
     __akaPaddleInitialized?: boolean;
+    __akaPaddleEnvironment?: "sandbox" | "production";
     __akaPaddleActiveCheckout?: ActivePaddleCheckout;
   }
 }
@@ -142,6 +151,9 @@ type ProductPurchaseButtonProps = {
   label?: string;
   variant?: "button" | "text" | "custom";
   buttonClassName?: string;
+  christmasEligiblePrice?: boolean;
+  returningEligiblePrice?: boolean;
+  sandboxCheckout?: { readonly clientToken: string; readonly returningVerification?: boolean; readonly publicDiscountId?: string };
 };
 
 export function ProductPurchaseButton({
@@ -151,8 +163,17 @@ export function ProductPurchaseButton({
   label = "BUY NOW",
   variant = "button",
   buttonClassName,
+  christmasEligiblePrice = false,
+  returningEligiblePrice = false,
+  sandboxCheckout,
 }: ProductPurchaseButtonProps) {
   const halloweenSaleActive = useHalloweenSale();
+  const christmasOffer = useChristmasPackOffer(priceId, christmasEligiblePrice);
+  const returningOffer = useChristmasReturningOffer(priceId, returningEligiblePrice);
+  const christmasPreview = useChristmasPreview();
+  const sandboxClientToken = sandboxCheckout?.clientToken;
+  const sandboxPublicDiscountId = sandboxCheckout?.publicDiscountId;
+  const showReturningCheckout = Boolean(sandboxCheckout?.returningVerification || (!sandboxClientToken && !compact && !christmasPreview && returningOffer));
   const [checkoutReady, setCheckoutReady] = useState(false);
   const [message, setMessage] = useState("");
   const [modalState, setModalState] = useState<C6ModalState | null>(null);
@@ -164,7 +185,9 @@ export function ProductPurchaseButton({
   const flowIdRef = useRef(0);
   const statusRequestIdRef = useRef(0);
   const transactionIdRef = useRef<string | null>(null);
+  const privateTransactionRef = useRef<string | null>(null);
   const campaignCheckoutRef = useRef(false);
+  const christmasCheckoutRef = useRef(false);
   const campaignPurchaseTrackedRef = useRef(false);
   const reportCampaignPurchase = useCallback(() => {
     if (!campaignCheckoutRef.current || campaignPurchaseTrackedRef.current || !transactionIdRef.current) return;
@@ -174,6 +197,11 @@ export function ProductPurchaseButton({
   const isTextVariant = variant === "text";
   const isCustomVariant = variant === "custom";
   const isLinkLikeVariant = isTextVariant || isCustomVariant;
+  const checkoutPath = useCallback((path: string) => {
+    if (!sandboxClientToken) return commerceApiUrl(path);
+    const url = new URL(path, window.location.origin);
+    return url.pathname + url.search;
+  }, [sandboxClientToken]);
 
   const ensureSession = useCallback(async (): Promise<PurchaseSessionResponse | null> => {
     const stored = sessionRef.current ?? readStoredSession(priceId);
@@ -183,7 +211,7 @@ export function ProductPurchaseButton({
     }
 
     try {
-      const response = await fetch(commerceApiUrl("/api/purchase-access/session"), {
+      const response = await fetch(checkoutPath("/api/purchase-access/session"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ priceId }),
@@ -197,13 +225,13 @@ export function ProductPurchaseButton({
     } catch {
       return null;
     }
-  }, [priceId]);
+  }, [checkoutPath, priceId]);
 
   const fetchStatus = useCallback(async (session: PurchaseSessionResponse): Promise<PurchaseStatusResponse | null> => {
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 3_000);
     try {
-      const response = await fetch(commerceApiUrl("/api/purchase-access/status"), {
+      const response = await fetch(checkoutPath("/api/purchase-access/status"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ sessionId: session.sessionId, browserSecret: session.browserSecret }),
@@ -216,7 +244,7 @@ export function ProductPurchaseButton({
     } finally {
       window.clearTimeout(timeout);
     }
-  }, []);
+  }, [checkoutPath]);
 
   const pollUntilSettled = useCallback(async (session: PurchaseSessionResponse, flowId: number) => {
     const deadline = Date.now() + PREPARING_TIMEOUT_MS;
@@ -228,7 +256,7 @@ export function ProductPurchaseButton({
       if (status?.status === "READY") {
         reportCampaignPurchase();
         setReadyProductName(status.productName);
-        setDownloadUrl(commerceApiUrl(status.downloadUrl));
+        setDownloadUrl(checkoutPath(status.downloadUrl));
         setModalState("ready");
         return;
       }
@@ -242,13 +270,15 @@ export function ProductPurchaseButton({
       if (flowIdRef.current !== flowId || statusRequestIdRef.current !== requestId) return;
     }
     if (flowIdRef.current === flowId) setModalState("delay");
-  }, [fetchStatus, reportCampaignPurchase]);
+  }, [checkoutPath, fetchStatus, reportCampaignPurchase]);
 
   const handlePaddleEvent = useCallback((event: PaddleCheckoutEvent) => {
     if (!isPaddleCheckoutCompletedEvent(event)) return;
     const session = sessionRef.current;
     if (!session) return;
-    transactionIdRef.current = paddleTransactionId(event);
+    const transactionId = paddleTransactionId(event);
+    if (privateTransactionRef.current && transactionId !== privateTransactionRef.current) return;
+    transactionIdRef.current = transactionId;
     if (window.__akaPaddleActiveCheckout?.sessionId === session.sessionId) {
       window.__akaPaddleActiveCheckout = undefined;
     }
@@ -268,6 +298,7 @@ export function ProductPurchaseButton({
   }, [pollUntilSettled, priceId, productName]);
 
   const beginCheckout = useCallback(async () => {
+    if (christmasPreview && !sandboxClientToken) return;
     const session = await ensureSession();
     if (!session) {
       setMessage("PURCHASE SESSION UNAVAILABLE");
@@ -278,14 +309,28 @@ export function ProductPurchaseButton({
       setMessage("CHECKOUT LOADING");
       return;
     }
+    if (window.__akaPaddleEnvironment !== (sandboxClientToken ? "sandbox" : "production")) {
+      setMessage("RELOAD THIS PAGE TO INITIALIZE CHECKOUT");
+      return;
+    }
+    if (!sandboxClientToken && christmasOffer && !isChristmasOfferActive(christmasOffer, Date.now())) {
+      setMessage("THE CHRISTMAS OFFER HAS ENDED. TRY AGAIN FOR THE REGULAR PRICE.");
+      return;
+    }
     setMessage("");
+    privateTransactionRef.current = null;
     writeSessionLifecycle(priceId, "active");
     window.__akaPaddleActiveCheckout = {
       sessionId: session.sessionId,
       onCompleted: handlePaddleEvent,
     };
-    const campaignDiscount = halloweenCheckoutDiscount(priceId);
-    campaignCheckoutRef.current = Boolean(campaignDiscount.discountId);
+    const campaignDiscount = sandboxClientToken
+      ? (sandboxPublicDiscountId ? { discountId: sandboxPublicDiscountId } : {})
+      : christmasOffer?.mode === "live"
+      ? { discountId: christmasOffer.discountId }
+      : halloweenCheckoutDiscount(priceId);
+    christmasCheckoutRef.current = !sandboxClientToken && christmasOffer?.mode === "live";
+    campaignCheckoutRef.current = !sandboxClientToken && !christmasCheckoutRef.current && Boolean(campaignDiscount.discountId);
     campaignPurchaseTrackedRef.current = false;
     if (campaignCheckoutRef.current) trackHalloween("halloween_checkout_start", { price_id: priceId, product_id: halloweenProduct(priceId)!.productId });
     window.Paddle.Checkout.open({
@@ -293,25 +338,59 @@ export function ProductPurchaseButton({
       customData: { purchase_session_id: session.sessionId },
       ...campaignDiscount,
     });
-  }, [ensureSession, handlePaddleEvent, priceId]);
+  }, [christmasOffer, christmasPreview, ensureSession, handlePaddleEvent, priceId, sandboxClientToken, sandboxPublicDiscountId]);
+
+  const openReturningCheckout = (session: PurchaseSessionResponse, transactionId: string, customerAuthToken: string): boolean => {
+    if (!showReturningCheckout || (!sandboxClientToken && (!returningOffer || Date.now() >= returningOffer.endsAt))
+      || !checkoutReady || !window.Paddle || window.__akaPaddleEnvironment !== (sandboxClientToken ? "sandbox" : "production")) return false;
+    privateTransactionRef.current = transactionId;
+    sessionRef.current = session;
+    storeSession(priceId, session);
+    writeSessionLifecycle(priceId, "active");
+    campaignCheckoutRef.current = false;
+    christmasCheckoutRef.current = false;
+    setMessage("");
+    window.__akaPaddleActiveCheckout = { sessionId: session.sessionId, onCompleted: handlePaddleEvent };
+    try {
+      window.Paddle.Checkout.open({ transactionId, customerAuthToken, settings: { allowLogout: false, showAddDiscounts: false, variant: "multi-page" } });
+      return true;
+    } catch {
+      window.__akaPaddleActiveCheckout = undefined;
+      privateTransactionRef.current = null;
+      sessionRef.current = null;
+      clearStoredSession(priceId);
+      return false;
+    }
+  };
 
   const initializePaddle = useCallback(() => {
     if (!window.Paddle) return;
+    const environment = sandboxClientToken ? "sandbox" : "production";
+    if (window.__akaPaddleInitialized && window.__akaPaddleEnvironment !== environment) {
+      setMessage("RELOAD THIS PAGE TO SWITCH CHECKOUT ENVIRONMENTS");
+      return;
+    }
     if (!window.__akaPaddleInitialized) {
+      if (sandboxClientToken) {
+        if (!window.Paddle.Environment || !sandboxClientToken.startsWith("test_")) return;
+        window.Paddle.Environment.set("sandbox");
+      }
       window.Paddle.Initialize({
-        token: PADDLE_CLIENT_TOKEN,
+        token: sandboxClientToken ?? PADDLE_CLIENT_TOKEN,
         eventCallback: dispatchPaddleEvent,
       });
       window.__akaPaddleInitialized = true;
+      window.__akaPaddleEnvironment = environment;
     }
     setCheckoutReady(true);
     if (pendingCheckoutRef.current) {
       pendingCheckoutRef.current = false;
       void beginCheckout();
     }
-  }, [beginCheckout]);
+  }, [beginCheckout, sandboxClientToken]);
 
   useEffect(() => {
+    if (christmasPreview && !sandboxClientToken) return;
     if (window.Paddle) {
       const timer = window.setTimeout(initializePaddle, 0);
       return () => window.clearTimeout(timer);
@@ -330,7 +409,7 @@ export function ProductPurchaseButton({
     script.addEventListener("load", initializePaddle, { once: true });
     document.head.appendChild(script);
     return () => script.removeEventListener("load", initializePaddle);
-  }, [initializePaddle]);
+  }, [christmasPreview, initializePaddle, sandboxClientToken]);
 
   useEffect(() => () => {
     if (window.__akaPaddleActiveCheckout?.sessionId === sessionRef.current?.sessionId) {
@@ -339,13 +418,16 @@ export function ProductPurchaseButton({
   }, []);
 
   useEffect(() => {
-    if (halloweenSaleActive || !campaignCheckoutRef.current) return;
+    const expired = (campaignCheckoutRef.current && !halloweenSaleActive) ||
+      (christmasCheckoutRef.current && !christmasOffer) ||
+      (privateTransactionRef.current && !sandboxClientToken && !returningOffer);
+    if (!expired) return;
     if (window.__akaPaddleActiveCheckout?.sessionId !== sessionRef.current?.sessionId) return;
     // An open sale checkout must not remain payable in the UI after the deadline.
     // Reopening uses the existing flow and the unchanged base price, without a discount.
     // Preserve the completion callback: an already-paid transaction may still report success.
     window.Paddle?.Checkout.close?.();
-  }, [halloweenSaleActive]);
+  }, [christmasOffer, halloweenSaleActive, returningOffer, sandboxClientToken]);
 
   const openCheckout = () => {
     if (!window.Paddle) {
@@ -370,7 +452,7 @@ export function ProductPurchaseButton({
       if (status?.status === "READY") {
         reportCampaignPurchase();
         setReadyProductName(status.productName);
-        setDownloadUrl(commerceApiUrl(status.downloadUrl));
+        setDownloadUrl(checkoutPath(status.downloadUrl));
         setModalState("ready");
       }
     } finally {
@@ -378,7 +460,7 @@ export function ProductPurchaseButton({
         setChecking(false);
       }
     }
-  }, [checking, fetchStatus, reportCampaignPurchase]);
+  }, [checking, checkoutPath, fetchStatus, reportCampaignPurchase]);
 
   const closeModal = useCallback(() => {
     if (window.__akaPaddleActiveCheckout?.sessionId === sessionRef.current?.sessionId) {
@@ -388,6 +470,7 @@ export function ProductPurchaseButton({
     statusRequestIdRef.current += 1;
     sessionRef.current = null;
     transactionIdRef.current = null;
+    privateTransactionRef.current = null;
     clearStoredSession(priceId);
     setModalState(null);
     setChecking(false);
@@ -408,8 +491,8 @@ export function ProductPurchaseButton({
         className={`product-v2-purchase${compact ? " is-compact" : ""}${isTextVariant ? " is-text-variant" : ""}`}
         style={isLinkLikeVariant ? { marginTop: 0 } : undefined}
       >
-        <button type="button" className={actionClassName} style={actionStyle} onClick={openCheckout}>
-          {label} <span aria-hidden="true">→</span>
+        <button type="button" className={actionClassName} style={actionStyle} onClick={openCheckout} disabled={christmasPreview && !sandboxClientToken}>
+          {christmasPreview && !sandboxClientToken ? "CHECKOUT UNAVAILABLE IN PREVIEW" : label} <span aria-hidden="true">→</span>
         </button>
         {message ? (
           <span className="product-v2-checkout-note" aria-live="polite">{message}</span>
@@ -418,6 +501,7 @@ export function ProductPurchaseButton({
             {checkoutReady ? "SECURE PADDLE CHECKOUT" : "PADDLE CHECKOUT"}
           </span>
         ) : null}
+        {showReturningCheckout && <ReturningCheckoutVerification priceId={priceId} endpoint={checkoutPath("/api/purchase-access/returning")} ready={checkoutReady} onCheckout={openReturningCheckout} />}
       </div>
       <C6PurchaseModal
         state={modalState}

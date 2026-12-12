@@ -4,6 +4,7 @@ export type ProductPreviewTrack = {
   readonly type: string;
   readonly duration: string;
   readonly url: string;
+  readonly waveform?: readonly number[];
 };
 
 export type ProductDetailModel = {

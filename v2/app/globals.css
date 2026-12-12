@@ -3035,6 +3035,21 @@ html.motion-ready [data-motion-reveal][data-motion-exit="above"] {
   font-size: 9px;
 }
 
+.product-v2-returning-checkout { margin-top: 14px; font-size: 13px; }
+.product-v2-returning-checkout summary { cursor: pointer; text-decoration: underline; }
+.product-v2-returning-checkout form { display: grid; gap: 8px; margin-top: 8px; }
+.product-v2-returning-checkout label { display: grid; gap: 6px; }
+.product-v2-returning-checkout input {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+}
+.product-v2-returning-checkout .product-v2-text-button { justify-self: start; }
+.product-v2-returning-checkout .product-v2-checkout-note { margin: 0; color: inherit; font-size: 12px; }
+
 .product-v2-purchase.is-compact {
   display: flex;
   align-items: end;
@@ -5088,6 +5103,12 @@ html.motion-ready [data-motion-reveal][data-motion-exit="above"] {
   --aka-anchor-offset: 142px;
 }
 
+body:has([data-christmas-announcement]) {
+  --christmas-strip-height: 60px;
+  --aka-anchor-offset: calc(142px + var(--christmas-strip-height));
+  padding-block-start: var(--christmas-strip-height);
+}
+
 html {
   scroll-behavior: smooth;
 }
@@ -5099,6 +5120,11 @@ html {
 @media (max-width: 760px) {
   :root {
     --aka-anchor-offset: 102px;
+  }
+
+  body:has([data-christmas-announcement]) {
+    --christmas-strip-height: 54px;
+    --aka-anchor-offset: calc(102px + var(--christmas-strip-height));
   }
 }
 
@@ -6338,7 +6364,7 @@ html.motion-ready .hero-exact-section .hero-artwork[data-motion-reveal][data-mot
 .site-nav {
   position: fixed;
   z-index: 40;
-  top: 0;
+  top: var(--christmas-strip-height, 0px);
   left: 50%;
   right: auto;
   display: block;

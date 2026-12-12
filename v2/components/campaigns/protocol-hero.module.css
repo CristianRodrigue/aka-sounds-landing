@@ -1,0 +1,362 @@
+@font-face {
+  font-family: "Protocol Display";
+  src: url("/assets/christmas-2026/chakra-petch-700-italic-latin.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+}
+
+.productPage {
+  min-height: 100svh;
+  padding-top: 86px;
+  background: #171418;
+}
+
+@media (761px <= width <= 900px) {
+  .productPage { padding-top: 112px; }
+}
+
+@media (max-width: 760px) {
+  .productPage { padding-top: 72px; }
+}
+
+.hero {
+  --ink: #17171d;
+  --line: #2925325e;
+  --lime: #dafa62;
+  --gutter: clamp(20px, 5.6vw, 96px);
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  color: var(--ink);
+  background: #eeeaf1;
+}
+
+.scene,
+.scene picture,
+.scene img,
+.sceneVideo,
+.scene::after,
+.grid {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.scene img,
+.sceneVideo {
+  display: block;
+  object-fit: cover;
+  object-position: center 45%;
+}
+
+.sceneVideo {
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+
+.sceneVideo[data-playing="true"] { opacity: 1; }
+
+.scene::after {
+  content: "";
+  background:
+    linear-gradient(0deg, #eeeaf1 0%, #eeeaf100 22%),
+    linear-gradient(90deg, #efedf3 1%, #efedf3e6 23%, #efedf340 53%, #efedf300 68%);
+}
+
+.grid {
+  background-image:
+    linear-gradient(90deg, #32294923 1px, transparent 1px),
+    linear-gradient(#32294923 1px, transparent 1px);
+  background-size: 42px 42px;
+  mask-image: linear-gradient(112deg, #000a 0%, #0009 18%, transparent 48%, transparent 83%, #0005);
+}
+
+.trace {
+  position: absolute;
+  inset: 11% 0 0;
+  pointer-events: none;
+  background: linear-gradient(110deg, #3e394a72 0%, #74667c30 42%, #d3f648 76%, #fff9);
+  clip-path: polygon(0 15%, 23% 15%, 33% 0, 77% 0, 83% 9%, 100% 9%, 100% 9.25%, 82.85% 9.25%, 76.85% 0.25%, 33.15% 0.25%, 23.15% 15.25%, 0 15.25%);
+}
+
+.stage {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-height: clamp(610px, 83svh, 960px);
+  width: min(100%, 1920px);
+  margin-inline: auto;
+  padding: 26px var(--gutter) 0;
+}
+
+.masthead,
+.rail,
+.kicker,
+.actions {
+  font: 700 11px/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  letter-spacing: 0.12em;
+}
+
+.masthead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  border-block: 1px solid var(--line);
+  background: #f5f2f6b8;
+  padding: 12px 16px;
+}
+
+.masthead span:first-child { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; }
+.masthead i { display: inline-block; width: 8px; height: 8px; background: var(--lime); border: 1px solid var(--ink); transform: rotate(45deg); }
+.masthead b { margin-inline: 5px; color: #51485f; }
+
+.copy {
+  align-self: center;
+  min-width: 0;
+  width: min(70%, 1040px);
+  padding-block: 30px 40px;
+}
+
+.kicker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 14px;
+}
+
+.kicker::before {
+  content: "";
+  width: 30px;
+  height: 10px;
+  background: repeating-linear-gradient(115deg, #19191e 0 2px, transparent 2px 5px), var(--lime);
+}
+
+.title {
+  margin: 0;
+  font: italic 700 clamp(66px, 8.7vw, 159px)/0.83 "Protocol Display", "Space Grotesk", sans-serif;
+  letter-spacing: -0.062em;
+}
+
+.title span { display: block; }
+.title span:last-child {
+  color: #f3eef5;
+  -webkit-text-stroke: clamp(1.4px, 0.19vw, 3px) var(--ink);
+  paint-order: stroke fill;
+}
+
+.controlPanel {
+  --cuts: polygon(0 0, calc(100% - 23px) 0, 100% 23px, 100% 100%, 18px 100%, 0 calc(100% - 18px));
+  position: relative;
+  isolation: isolate;
+  width: max-content;
+  max-width: 100%;
+  margin-top: 24px;
+  padding: 17px 30px 16px 20px;
+  background: #faf7f9b5;
+  backdrop-filter: blur(10px) saturate(1.2);
+  clip-path: var(--cuts);
+}
+
+.controlPanel::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-block: 1px solid var(--line);
+  background:
+    linear-gradient(45deg, transparent 12px, #2925325e 12px 13px, transparent 13px) left bottom / 22px 22px no-repeat,
+    linear-gradient(45deg, transparent 16px, #2925325e 16px 17px, transparent 17px) right top / 24px 24px no-repeat;
+  pointer-events: none;
+}
+
+.controlPanel p {
+  max-width: 44ch;
+  margin: 0;
+  font: 500 clamp(14px, 1.15vw, 17px)/1.5 "Inter", sans-serif;
+}
+
+.controlPanel strong { font-weight: 800; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 16px; }
+.actions a, .railLabel {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.hero a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+.signal {
+  position: absolute;
+  right: var(--gutter);
+  bottom: 79px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 48px;
+  padding: 0 15px 0 24px;
+  color: #322d3a;
+  background: linear-gradient(120deg, #fdf8ffb5, #dbeefbb5);
+  clip-path: polygon(19px 0, 100% 0, 100% 100%, 0 100%, 0 19px);
+  backdrop-filter: blur(8px);
+}
+
+.signal span { width: 2px; background: currentColor; }
+.signal span:nth-child(3n) { color: #634a74; }
+.rail {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  border-top: 1px solid var(--line);
+}
+
+.railLabel > span { color: #504956; }
+.spectrum { display: flex; gap: 4px; transform: skewX(-33deg); padding-inline-start: 3px; }
+.spectrum i { width: 20px; height: 8px; background: var(--lime); }
+.spectrum i:nth-child(2) { background: #eeb0cf; }
+.spectrum i:nth-child(3) { background: #a9d2ee; }
+
+.hero::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  content: "";
+  background: linear-gradient(90deg, var(--lime) 5%, #eeb0cf 45%, #a9d2ee 80%, #eeeaf1);
+  clip-path: polygon(0 0, 44% 0, 45% 66%, 100% 66%, 100% 100%, 0 100%);
+}
+
+.metalHero {
+  --ink: #fff4f8;
+  --line: #deb8ca77;
+  --lime: #d6fb75;
+  background: #1b171d;
+}
+
+.metalHero .scene::after {
+  background:
+    linear-gradient(0deg, #171418 1%, #171418bd 17%, transparent 34%),
+    linear-gradient(90deg, #171418 2%, #241a22f5 25%, #352331a6 46%, #39263638 64%, transparent 78%);
+}
+
+.metalHero .grid {
+  background-image:
+    linear-gradient(90deg, #e3b9cc35 1px, transparent 1px),
+    linear-gradient(#e3b9cc35 1px, transparent 1px);
+}
+
+.metalHero .trace { background: linear-gradient(110deg, #efaaca87 0%, #ffdde963 42%, #d6fb75 76%, #fff9); }
+.metalHero .masthead { background: #2b2029aa; }
+.metalHero .masthead b { color: #edc4d6; }
+.metalHero .kicker { color: #ffd2e1; }
+.metalHero .title span { width: fit-content; }
+.metalHero .title span:last-child { -webkit-text-stroke: 0; color: #ffcfe1; }
+
+@supports (background-clip: text) {
+  .metalHero .title span {
+    color: transparent;
+    background: linear-gradient(180deg, #fff8fa 13%, #ddcdd5 43%, #a598a0 50%, #f8eff3 55%, #ecdde5 70%, #cbb4c0);
+    background-clip: text;
+  }
+  .metalHero .title span:last-child {
+    color: transparent;
+    background-image: linear-gradient(180deg, #fff1f8 13%, #e5acc5 44%, #b47b94 48%, #ffdaea 54%, #f1afcd 77%, #d794b2);
+  }
+}
+
+.metalHero .controlPanel {
+  background: linear-gradient(115deg, #30232de8, #3c2936c4);
+}
+
+.metalHero .controlPanel::before {
+  background:
+    linear-gradient(45deg, transparent 12px, var(--line) 12px 13px, transparent 13px) left bottom / 22px 22px no-repeat,
+    linear-gradient(45deg, transparent 16px, var(--line) 16px 17px, transparent 17px) right top / 24px 24px no-repeat;
+}
+
+.metalHero .actions a { color: var(--metal-text); }
+.metalHero .railLabel > span { color: #e6c4d3; }
+.metalHero .signal { color: #ffd6e7; background: linear-gradient(120deg, #382632e6, #4c3343db); }
+.metalHero .signal span:nth-child(3n) { color: var(--lime); }
+.metalHero::after { background: linear-gradient(90deg, var(--lime) 5%, #f2b1cc 45%, #e8d4df 80%, #ede3e8); }
+
+@media (min-width: 1920px) {
+  .scene picture,
+  .sceneVideo { inset-inline: calc((100% - 1920px) / 2); width: 1920px; }
+  .scene { mask-image: linear-gradient(90deg, transparent, #000 13%, #000 88%, transparent); }
+}
+
+@media (max-width: 930px) {
+  .title { font-size: clamp(55px, 9.5vw, 88px); }
+  .copy { width: 82%; }
+  .signal { display: none; }
+}
+
+@media (max-width: 700px) {
+  .hero { --gutter: clamp(16px, 4.5vw, 28px); }
+  .scene { height: clamp(390px, 64svh, 610px); }
+  .scene img { object-position: center 32%; }
+  .sceneVideo { object-position: right 32%; }
+  .scene::after {
+    background: linear-gradient(0deg, #eeeaf1 1%, #eeeaf1dd 19%, #eeeaf120 50%, transparent 73%);
+  }
+  .grid { background-size: 28px 28px; mask-image: linear-gradient(0deg, #0008, transparent 42%); }
+  .trace { inset: 44px 0 0; opacity: 0.75; }
+  .stage { min-height: 0; padding-top: 14px; }
+  .masthead { padding: 9px 8px; font-size: 9px; letter-spacing: 0.055em; }
+  .masthead span:first-child { gap: 5px; }
+  .masthead i { width: 6px; height: 6px; }
+  .masthead b { margin-inline: 2px; }
+  .copy { width: 100%; padding: clamp(178px, 34svh, 360px) 0 18px; }
+  .kicker { font-size: 10px; margin-bottom: 10px; }
+  .title { font-size: clamp(41px, 13.9vw, 86px); line-height: 0.82; }
+  .title span:first-child { white-space: nowrap; }
+  .controlPanel { margin-top: 16px; padding: 12px 13px 10px; }
+  .actions { gap: 4px 12px; margin-top: 10px; font-size: 10px; letter-spacing: 0.025em; }
+  .actions a { gap: 6px; }
+  .rail { font-size: 10px; letter-spacing: 0.04em; }
+  .metalHero .scene::after {
+    background:
+      linear-gradient(0deg, #171418 2%, #171418e8 17%, #2b1a2633 53%, transparent 75%),
+      linear-gradient(180deg, #2b1a2691 0%, transparent 32%);
+  }
+  .metalHero .actions a { min-height: 48px; padding-inline: 10px; font-size: 10px; }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .scene img {
+      animation: portrait-arrive linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 48%;
+    }
+    .trace {
+      animation: trace-arrive linear both;
+      animation-timeline: view();
+      animation-range: entry 15% cover 40%;
+    }
+    @keyframes portrait-arrive {
+      from { transform: scale(1.075) translateX(1%); }
+      to { transform: none; }
+    }
+    @keyframes trace-arrive {
+      from { transform: translateX(-3%); opacity: 0.2; }
+      to { transform: none; opacity: 0.9; }
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  .metalHero .title span,
+  .metalHero .title span:last-child { color: CanvasText; background: none; }
+}

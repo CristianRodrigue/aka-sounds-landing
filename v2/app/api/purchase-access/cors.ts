@@ -1,4 +1,4 @@
-const ALLOWED_FRONTEND_ORIGIN = "https://akasounds.com";
+export const ALLOWED_FRONTEND_ORIGIN = "https://akasounds.com";
 
 function corsHeaders(request: Request, allowedMethods: string): Headers {
   const headers = new Headers();

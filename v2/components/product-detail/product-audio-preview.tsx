@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import type { ProductPreviewTrack } from "./product-data";
+import tabStyles from "./product-audio-tabs.module.css";
 
 type AudioIconName = "play" | "pause" | "previous" | "next" | "volume" | "mute";
 
@@ -42,11 +43,13 @@ function parseDuration(value: string) {
 
 type ProductAudioPreviewProps = {
   tracks: readonly ProductPreviewTrack[];
-  artwork: string;
-};
+  title?: string;
+} & ({ layout: "tabs"; artwork?: never } | { layout?: "playlist"; artwork: string });
 
 /** The legacy AudioPlayer interaction ported to the current V2 product model. */
-export function ProductAudioPreview({ tracks, artwork }: ProductAudioPreviewProps) {
+export function ProductAudioPreview({
+  tracks, artwork, layout = "playlist", title = "THE NEXT GENERATION OF HARD TECHNO SOUND DESIGN",
+}: ProductAudioPreviewProps) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const resumeOnTrackChange = useRef(false);
   const [activeTrack, setActiveTrack] = useState(0);
@@ -95,7 +98,7 @@ export function ProductAudioPreview({ tracks, artwork }: ProductAudioPreviewProp
   };
 
   const handleEnded = () => {
-    if (activeTrack < tracks.length - 1) selectTrack(activeTrack + 1, true);
+    if (layout === "playlist" && activeTrack < tracks.length - 1) selectTrack(activeTrack + 1, true);
     else {
       setIsPlaying(false);
       setCurrentTime(totalDuration);
@@ -131,23 +134,77 @@ export function ProductAudioPreview({ tracks, artwork }: ProductAudioPreviewProp
   if (!current) return null;
   const playbackLabel = isPlaying ? "Pause preview" : "Play preview";
   const muteLabel = isMuted ? "Unmute preview" : "Mute preview";
-
-  return (
-    <div className="legacy-audio-player">
-      <audio
+  const waveform = current.waveform;
+  const progress = totalDuration > 0 ? Math.min(currentTime / totalDuration, 1) : 0;
+  const seek = (
+    <input type="range" min="0" max={Math.max(totalDuration, 0.01)} step="0.001" value={Math.min(currentTime, totalDuration)} onChange={handleSeek} aria-label="Seek preview" />
+  );
+  const audio = (
+    <audio
         ref={audioRef}
         src={current.url}
         preload="metadata"
         onLoadedMetadata={(event) => setDuration(event.currentTarget.duration)}
         onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)}
-        onPlay={() => setIsPlaying(true)}
+        onPlay={(event) => {
+          const playing = event.currentTarget;
+          playing.closest("[data-exclusive-preview-group]")?.querySelectorAll("audio").forEach((other) => {
+            if (other !== playing && !other.paused) other.pause();
+          });
+          setIsPlaying(true);
+        }}
         onPause={() => setIsPlaying(false)}
         onEnded={handleEnded}
-      />
+    />
+  );
+  const waveformControl = waveform ? (
+    <div className="legacy-audio-waveform">
+      <div className="legacy-audio-wave-bars" aria-hidden="true">
+        {waveform.map((height, index) => (
+          <i key={index} className={index / waveform.length < progress ? "is-played" : undefined} style={{ height: `${height}%` }} />
+        ))}
+      </div>
+      <i className="legacy-audio-playhead" aria-hidden="true" style={{ left: `${100 * progress}%` }} />
+      {seek}
+    </div>
+  ) : seek;
+  const totalTime = duration ? formatTime(duration) : current.duration;
+
+  if (layout === "tabs") {
+    return (
+      <div className={tabStyles.player} role="group" aria-label={title}>
+        {audio}
+        <div className={tabStyles.tabs} role="group" aria-label="Track demos">
+          {tracks.map((track, index) => (
+            <button key={track.id} type="button" aria-pressed={index === activeTrack} onClick={() => selectTrack(index, true)}>
+              {track.name}
+            </button>
+          ))}
+        </div>
+        {waveformControl}
+        <div className={tabStyles.transport}>
+          <p className={tabStyles.track} aria-live="polite">
+            <span>{isPlaying ? "Playing" : "Selected"}</span>
+            <strong>{current.name}</strong>
+          </p>
+          <div className={tabStyles.controls} role="group" aria-label="Track demo controls">
+            <button type="button" onClick={() => selectTrack(activeTrack - 1)} aria-label="Previous preview"><AudioIcon name="previous" /></button>
+            <button type="button" className={tabStyles.play} onClick={togglePlayback} aria-label={playbackLabel}><AudioIcon name={isPlaying ? "pause" : "play"} /></button>
+            <button type="button" onClick={() => selectTrack(activeTrack + 1)} aria-label="Next preview"><AudioIcon name="next" /></button>
+          </div>
+          <span className={tabStyles.time}>{formatTime(Math.floor(currentTime))} / {totalTime}</span>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="legacy-audio-player">
+      {audio}
 
       <div className="legacy-audio-heading">
         <span className="legacy-audio-overline">SOUND DESIGN / PREVIEW PLAYER</span>
-        <h3>THE NEXT GENERATION OF HARD TECHNO SOUND DESIGN</h3>
+        <h3>{title}</h3>
       </div>
 
       <div className="legacy-audio-current">
@@ -162,8 +219,8 @@ export function ProductAudioPreview({ tracks, artwork }: ProductAudioPreviewProp
 
       <div className="legacy-audio-progress">
         <span>{formatTime(currentTime)}</span>
-        <input type="range" min="0" max={Math.max(totalDuration, 0.01)} step="0.001" value={Math.min(currentTime, totalDuration)} onChange={handleSeek} aria-label="Seek preview" />
-        <span>{duration ? formatTime(duration) : current.duration}</span>
+        {waveformControl}
+        <span>{totalTime}</span>
       </div>
 
       <div className="legacy-audio-controls" aria-label="Audio controls">
@@ -176,7 +233,7 @@ export function ProductAudioPreview({ tracks, artwork }: ProductAudioPreviewProp
 
       <div className="legacy-audio-playlist" aria-label="Sample preview tracks">
         {tracks.map((track, index) => (
-          <button key={track.id} type="button" className={`legacy-audio-track${index === activeTrack ? " is-active" : ""}`} onClick={() => selectTrack(index, true)}>
+          <button key={track.id} type="button" className={`legacy-audio-track${index === activeTrack ? " is-active" : ""}`} aria-current={index === activeTrack ? "true" : undefined} onClick={() => selectTrack(index, true)}>
             <span className="legacy-audio-track-artwork"><img src={artwork} alt="" /></span>
             <span className="legacy-audio-track-number">{String(index + 1).padStart(2, "0")}</span>
             <span className="legacy-audio-track-copy"><strong>{track.name}</strong><small>{track.type}</small></span>

@@ -1,13 +1,14 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ProductPurchaseButton } from "../product-detail/product-purchase-button";
+import { protocolEditionAnchors, protocolEditionCovers } from "../campaigns/protocol-merchandising";
 
 const ASSET_ROOT = "/assets";
 
 type FreeSound = {
   readonly title: readonly string[];
   readonly art: string;
-  readonly priceId: string;
+  readonly priceId?: string;
   readonly relatedProductHref?: string;
   readonly label?: string;
   readonly optimized?: boolean;
@@ -90,7 +91,15 @@ function FreeSoundsH1ShapeGrid() {
   );
 }
 
-export function FreeSoundsH1Section() {
+export function FreeSoundsH1Section({ protocolHref }: { protocolHref?: string }) {
+  const sounds: readonly FreeSound[] = protocolHref ? [{
+    title: ["HARD DANCE PROTOCOL", "FREE STARTER PACK"],
+    art: protocolEditionCovers.free,
+    relatedProductHref: `${protocolHref}#${protocolEditionAnchors.free}`,
+    label: "FREE EDITION",
+    details: "8 SERUM 2 PRESETS / 20 WAVS",
+  }, ...freeSounds] : freeSounds;
+
   return (
     <section className="free-h1-section section-dark" id="free-sounds">
       <FreeSoundsH1ShapeGrid />
@@ -101,7 +110,7 @@ export function FreeSoundsH1Section() {
         <p className="free-h1-description" data-motion-reveal data-motion-delay="120">Free sounds for download and testing.</p>
         <div className="free-h1-top-rule" aria-hidden="true" />
         <div className="free-h1-rail" aria-label="Free Sounds products" data-motion-rail>
-          {freeSounds.map((sound, index) => (
+          {sounds.map((sound, index) => (
             <article className={`free-h1-product${sound.details ? " free-h1-product-with-details" : ""}`} key={sound.art} data-motion-reveal data-motion-delay={String(index * 70 + 220)}>
               {sound.optimized ? (
                 <Image
@@ -114,7 +123,7 @@ export function FreeSoundsH1Section() {
                   sizes="(max-width: 760px) 68vw, 260px"
                 />
               ) : (
-                <img className="free-h1-artwork" src={`${ASSET_ROOT}/${sound.art}`} alt={`${sound.title.join(" ")} artwork`} />
+                <img className="free-h1-artwork" src={sound.art.startsWith("/") ? sound.art : `${ASSET_ROOT}/${sound.art}`} alt={`${sound.title.join(" ")} artwork`} loading={sound.art === protocolEditionCovers.free ? "lazy" : undefined} />
               )}
               <div className="free-h1-module-rule" aria-hidden="true" />
               <p className="free-h1-label">{sound.label ?? "FREE SOUND"}</p>
@@ -126,7 +135,7 @@ export function FreeSoundsH1Section() {
                 <Link className="free-h1-action motion-cta" href={sound.relatedProductHref}>
                   GET FREE SOUND <span aria-hidden="true">→</span>
                 </Link>
-              ) : (
+              ) : sound.priceId ? (
                 <ProductPurchaseButton
                   priceId={sound.priceId}
                   productName={sound.title.join(" ")}
@@ -134,7 +143,7 @@ export function FreeSoundsH1Section() {
                   variant="custom"
                   buttonClassName="free-h1-action motion-cta"
                 />
-              )}
+              ) : null}
             </article>
           ))}
         </div>
@@ -145,7 +154,7 @@ export function FreeSoundsH1Section() {
           <button type="button" className="free-h1-rail-arrow free-h1-next-arrow" data-free-rail-next aria-label="Next free sound">→</button>
         </div>
         <div className="free-h1-end-rule" aria-hidden="true" />
-        <p className="free-h1-rail-meta">HORIZONTAL RAIL&nbsp; / &nbsp;6 FREE SOUNDS&nbsp; / &nbsp;DRAG TO EXPLORE</p>
+        <p className="free-h1-rail-meta">HORIZONTAL RAIL&nbsp; / &nbsp;{sounds.length} FREE SOUNDS&nbsp; / &nbsp;DRAG TO EXPLORE</p>
       </div>
     </section>
   );

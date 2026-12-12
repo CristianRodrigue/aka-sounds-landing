@@ -1,14 +1,19 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import Link from "next/link";
 import { TutorialsA2Section } from "./sections/tutorials-section";
 import { BrandCommunityA2Section } from "./sections/brand-community-section";
 import { FreeSoundsH1Section } from "./sections/free-sounds-section";
-import { SamplePacksSection } from "./sections/sample-packs-section";
+import { DawProjectsSection, SamplePacksSection } from "./sections/sample-packs-section";
 import { NewsletterSection } from "./sections/newsletter-section";
 import { MotionOrchestrator } from "./motion-orchestrator";
 import { HomepageVisualIntro } from "./homepage-visual-intro";
 import { SiteNavigation } from "./site-navigation";
 import { HalloweenLanding, HalloweenFeaturedPrice } from "./campaigns/halloween-campaign";
+import { ChristmasFeaturedPrice } from "./campaigns/christmas-offer";
+import { ChristmasAtmosphere, ChristmasLaunch } from "./campaigns/christmas-campaign";
+import christmasStyles from "./campaigns/christmas-campaign.module.css";
+import { CHRISTMAS_LAUNCH_HREF, PROTOCOL_PRODUCT_HREF, isChristmasCampaignVisible } from "@/lib/campaigns/christmas-2026";
+import { getProtocolStorefront } from "@/lib/campaigns/protocol-storefront";
 
 const ASSET_ROOT = "/assets";
 const shapeColumns = {
@@ -74,38 +79,50 @@ function SectionLabel({ children }: { children: ReactNode }) {
 }
 
 export function AkaHomepage() {
+  const christmas = isChristmasCampaignVisible();
+  const { checkoutEnabled, previewPricing, priceIds, saleEnabled } = getProtocolStorefront();
+  const protocol = christmas || checkoutEnabled ? { previewPricing, priceIds, saleEnabled } : undefined;
+  const signals = [
+    {
+      label: "NEW RELEASE",
+      title: protocol ? "HARD DANCE PROTOCOL VOL. 1" : "MODERN RAW KICK ARSENAL VOL. 1",
+      href: protocol ? CHRISTMAS_LAUNCH_HREF : "#sample-packs",
+    },
+    { label: "FREE SOUNDS", title: protocol ? "HARD DANCE PROTOCOL FREE STARTER PACK" : "SERUM 2 HARD DANCE SCREECHES", href: "#free-sounds" },
+    { label: "NEW TUTORIAL", title: "HARD DANCE SCREECHES / SERUM 2 TUTORIAL", href: "#tutorials" },
+  ];
+
   return (
-    <main className="aka-homepage">
+    <main className={protocol ? `aka-homepage ${christmasStyles.home}` : "aka-homepage"}>
+      {christmas && <ChristmasAtmosphere />}
       <MotionOrchestrator reversible />
-      <section className="hero-section hero-exact-section section-dark" id="top">
-        <HeroShapeGrid />
+      <section className={`hero-section hero-exact-section section-dark${protocol ? ` ${christmasStyles.homeLaunch}` : ""}`} id="top">
+        {!protocol && <HeroShapeGrid />}
         <SiteNavigation home />
 
         <div className="signal-ticker" aria-label="AKA Sounds current signals">
           <div className="signal-ticker-viewport">
             <div className="signal-ticker-track">
-              <div className="signal-ticker-sequence">
-                <a href="#sample-packs">NEW RELEASE <span>—</span> MODERN RAW KICK ARSENAL VOL. 1</a>
-                <i aria-hidden="true">/</i>
-                <a href="#free-sounds">FREE SOUNDS <span>—</span> SERUM 2 HARD DANCE SCREECHES</a>
-                <i aria-hidden="true">/</i>
-                <a href="#tutorials">NEW TUTORIAL <span>—</span> HARD DANCE SCREECHES / SERUM 2 TUTORIAL</a>
-                <i aria-hidden="true">/</i>
-              </div>
-              <div className="signal-ticker-sequence" aria-hidden="true">
-                <a href="#sample-packs" tabIndex={-1}>NEW RELEASE <span>—</span> MODERN RAW KICK ARSENAL VOL. 1</a>
-                <i aria-hidden="true">/</i>
-                <a href="#free-sounds" tabIndex={-1}>FREE SOUNDS <span>—</span> SERUM 2 HARD DANCE SCREECHES</a>
-                <i aria-hidden="true">/</i>
-                <a href="#tutorials" tabIndex={-1}>NEW TUTORIAL <span>—</span> HARD DANCE SCREECHES / SERUM 2 TUTORIAL</a>
-                <i aria-hidden="true">/</i>
-              </div>
+              {[false, true].map((duplicate) => (
+                <div className="signal-ticker-sequence" key={String(duplicate)} aria-hidden={duplicate || undefined}>
+                  {signals.map(({ label, title, href }) => (
+                    <Fragment key={href}>
+                      <a href={href} tabIndex={duplicate ? -1 : undefined}>{label} <span>—</span> {title}</a>
+                      <i aria-hidden="true">/</i>
+                    </Fragment>
+                  ))}
+                </div>
+              ))}
             </div>
           </div>
         </div>
 
-        <HomepageVisualIntro />
-
+        <HomepageVisualIntro christmas={christmas} />
+        {protocol ? (
+          <div id="featured-product" className={christmasStyles.featuredLaunch}>
+            <ChristmasLaunch launchPreview={!checkoutEnabled || previewPricing} />
+          </div>
+        ) : (
         <div className="hero-inner section-shell" id="featured-product">
           <div className="hero-artwork artwork-frame" data-motion-reveal data-motion-delay="90">
             <img src={ASSET_ROOT + "/modern-raw-kick-arsenal-vol-1-cover.png"} alt="Modern Raw Kick Arsenal Vol. 1 full edition artwork" loading="eager" fetchPriority="high" />
@@ -116,14 +133,17 @@ export function AkaHomepage() {
             <h1>MODERN RAW KICK<br />ARSENAL VOL. 1</h1>
             <p>151 raw kick samples for modern hard dance production.<br />31 full kicks, 120 kick-building components,<br />4 FL Studio projects and 3 Serum 2 presets.</p>
             <HalloweenFeaturedPrice />
+            <ChristmasFeaturedPrice />
             <Link className="text-cta hero-primary-cta" href="/sounds/modern-raw-kick-arsenal-vol-1">EXPLORE THE PACK <span>→</span></Link>
           </div>
         </div>
+        )}
       </section>
 
       <HalloweenLanding />
-      <SamplePacksSection />
-      <FreeSoundsH1Section />
+      <SamplePacksSection protocol={protocol} />
+      {protocol && <DawProjectsSection protocol={protocol} />}
+      <FreeSoundsH1Section protocolHref={protocol ? PROTOCOL_PRODUCT_HREF : undefined} />
       <TutorialsA2Section />
       <BrandCommunityA2Section />
       <NewsletterSection />
@@ -145,7 +165,7 @@ export function AkaHomepage() {
             <h2>STRUCTURED DIRECTORY</h2>
           </div>
           <nav className="footer-b2-directory" aria-label="Footer directory" data-motion-reveal data-motion-delay="90">
-            <div><span>PRODUCTS</span><a href="#sample-packs">SAMPLE PACKS</a><a href="#free-sounds">FREE SOUNDS</a></div>
+            <div><span>PRODUCTS</span><a href="#sample-packs">SAMPLE PACKS</a>{protocol && <a href="#daw-projects">DAW PROJECTS</a>}<a href="#free-sounds">FREE SOUNDS</a></div>
             <div><span>CONTENT</span><a href="#tutorials">TUTORIALS</a></div>
             <div><span>BRAND</span><a href="#about">ABOUT</a><a href="/deat_aka">DEAT AKA</a></div>
             <div><span>SOCIAL</span><a href="https://www.youtube.com/@Aka_sounds">YOUTUBE</a><a href="https://soundcloud.com/deat_aka">SOUNDCLOUD</a><a href="https://www.instagram.com/aka_sounds/">INSTAGRAM</a><a href="https://open.spotify.com/intl-es/artist/2J50ThxDETbxoqoT4KP9bU?si=e1WUj9Z6TfOckAKzqED8hg">SPOTIFY</a></div>

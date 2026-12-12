@@ -12,6 +12,7 @@ type C6PurchaseModalProps = {
   readonly downloadUrl: string | null;
   readonly checking: boolean;
   readonly allowEscape: boolean;
+  readonly preview?: boolean;
   readonly onCheckAgain: () => void;
   readonly onDone: () => void;
 };
@@ -22,6 +23,7 @@ export function C6PurchaseModal({
   downloadUrl,
   checking,
   allowEscape,
+  preview = false,
   onCheckAgain,
   onDone,
 }: C6PurchaseModalProps) {
@@ -58,7 +60,7 @@ export function C6PurchaseModal({
     <div className={styles.backdrop} role="presentation">
       <section className={styles.modal} role="dialog" aria-modal="true" aria-labelledby="c6-purchase-title">
         <header className={styles.header}>
-          <span className={styles.eyebrow}>06 / PURCHASE COMPLETE</span>
+          <span className={styles.eyebrow}>{preview ? "LOCAL CHECKOUT PREVIEW" : "06 / PURCHASE COMPLETE"}</span>
           <span className={styles.status}>{state === "ready" ? "READY" : state === "delay" ? "DELAYED" : "VERIFYING"}</span>
         </header>
 
@@ -70,8 +72,12 @@ export function C6PurchaseModal({
             <>
               <p className={styles.productName}>{productName}</p>
               <p className={styles.bodyCopy}>Your download is ready.</p>
-              <p className={styles.bodyCopy}>A download link has also been sent to your email.</p>
-              <p className={styles.supportCopy}>If you don&apos;t see it within a few minutes,<br />check your Spam or Junk folder.</p>
+              {!preview && (
+                <>
+                  <p className={styles.bodyCopy}>A download link has also been sent to your email.</p>
+                  <p className={styles.supportCopy}>If you don&apos;t see it within a few minutes,<br />check your Spam or Junk folder.</p>
+                </>
+              )}
               <div className={styles.actions}>
                 <a className="product-v2-buy-button" href={ready} target="_blank" rel="noreferrer">
                   DOWNLOAD YOUR PACK <span aria-hidden="true">→</span>

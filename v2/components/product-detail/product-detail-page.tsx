@@ -5,7 +5,7 @@ import type { ProductDetailModel } from "./product-data";
 import { ProductPurchaseButton } from "./product-purchase-button";
 import { MotionOrchestrator } from "../motion-orchestrator";
 import { SiteNavigation } from "../site-navigation";
-import { HalloweenPrice } from "../campaigns/halloween-campaign";
+import { StorePackPrice } from "../campaigns/christmas-offer";
 
 function ProductHeader() {
   return <SiteNavigation />;
@@ -99,7 +99,7 @@ function ProductImage({
 type ProductAmbientTone = "dark" | "light";
 type ProductAmbientVariant = "triangles" | "rails" | "wave" | "cross";
 
-function ProductAmbientFigure({ tone, variant }: { tone: ProductAmbientTone; variant: ProductAmbientVariant }) {
+export function ProductAmbientFigure({ tone, variant }: { tone: ProductAmbientTone; variant: ProductAmbientVariant }) {
   const triangles = Array.from({ length: 12 }, (_, index) => ({
     x: 130 + (index % 4) * 310,
     y: 86 + Math.floor(index / 4) * 150,
@@ -176,7 +176,7 @@ function ProductValueProposition({ product }: { product: ProductDetailModel }) {
   );
 }
 
-function ProductFooter() {
+export function ProductFooter() {
   return (
     <footer className="footer-b2-section section-dark product-v2-footer">
       <svg className="footer-b2-ambient-figure" viewBox="0 0 1440 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -232,7 +232,7 @@ export function ProductDetailPage({ product }: { product: ProductDetailModel }) 
             <p className="product-v2-description">{product.description}</p>
             <div className="product-v2-price-block">
               <span className="product-v2-price-label">CURRENT PRODUCT PRICE</span>
-              <HalloweenPrice priceId={product.paddlePriceId} normalPrice={product.currentPrice} referencePrice={product.referencePrice} />
+              <StorePackPrice priceId={product.paddlePriceId} normalPrice={product.currentPrice} referencePrice={product.referencePrice} />
             </div>
             <ProductPurchaseButton priceId={product.paddlePriceId} productName={product.displayName} />
           </div>
@@ -333,7 +333,7 @@ export function ProductDetailPage({ product }: { product: ProductDetailModel }) 
           <div className="product-v2-final-row">
             <h2>{product.title}<br /><span>{product.volume}</span></h2>
             <div className="product-v2-final-buy">
-              <HalloweenPrice priceId={product.paddlePriceId} normalPrice={product.currentPrice} referencePrice={product.referencePrice} />
+              <StorePackPrice priceId={product.paddlePriceId} normalPrice={product.currentPrice} referencePrice={product.referencePrice} />
               <ProductPurchaseButton priceId={product.paddlePriceId} productName={product.displayName} compact />
             </div>
           </div>

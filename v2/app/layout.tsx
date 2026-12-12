@@ -6,6 +6,9 @@ import { HashRouteCompatibility } from "@/components/hash-route-compatibility";
 import { connection } from "next/server";
 import { HalloweenAnnouncement, HalloweenCampaignProvider } from "@/components/campaigns/halloween-campaign";
 import { isHalloweenSaleActive } from "@/lib/campaigns/halloween-2026";
+import { getChristmasOfferSnapshot, PROTOCOL_PRODUCT_HREF } from "@/lib/campaigns/christmas-2026";
+import { ChristmasAnnouncement, ChristmasOfferProvider } from "@/components/campaigns/christmas-offer";
+import { getProtocolStorefront } from "@/lib/campaigns/protocol-storefront";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -59,5 +62,20 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   // Render the campaign from request time; static HTML must never retain expired prices.
   await connection();
-  return <html lang="en"><body><HalloweenCampaignProvider initialActive={isHalloweenSaleActive()}><HalloweenAnnouncement /><HashRouteCompatibility />{children}<CookieConsent /></HalloweenCampaignProvider></body></html>;
+  const christmasOffer = getChristmasOfferSnapshot();
+  return (
+    <html lang="en">
+      <body>
+        <HalloweenCampaignProvider initialActive={isHalloweenSaleActive(christmasOffer.renderedAt)}>
+          <ChristmasOfferProvider {...christmasOffer}>
+            <HalloweenAnnouncement />
+            <ChristmasAnnouncement protocolSaleEnabled={getProtocolStorefront().saleEnabled} href={`${PROTOCOL_PRODUCT_HREF}#protocol-editions`} />
+            <HashRouteCompatibility />
+            {children}
+            <CookieConsent />
+          </ChristmasOfferProvider>
+        </HalloweenCampaignProvider>
+      </body>
+    </html>
+  );
 }
