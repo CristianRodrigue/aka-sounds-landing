@@ -6927,7 +6927,11 @@ html.nav-scrolled .deat-profile-header {
 .aka-cookie-inner { display: flex; max-width: 960px; align-items: flex-end; justify-content: space-between; gap: 28px; margin: 0 auto; padding: 22px 24px; border: 1px solid rgba(255,255,255,0.16); border-radius: 18px; background: rgba(13,13,13,0.96); box-shadow: 0 16px 42px rgba(0,0,0,0.3); color: #f4f4ef; pointer-events: auto; }
 .aka-cookie-kicker { margin: 0 0 9px; font-family: "Space Grotesk", sans-serif; font-size: 20px; font-weight: 800; letter-spacing: -0.04em; }
 .aka-cookie-copy { max-width: 590px; margin: 0; color: rgba(244,244,239,0.68); font-size: 12px; line-height: 1.5; }
-.aka-cookie-inner button { flex: 0 0 auto; box-sizing: border-box; min-width: 190px; padding: 13px 20px; border: 1px solid rgba(244,244,239,0.38); border-radius: 999px; background: #f4f4ef; color: #111; font-size: 9px; font-weight: 800; letter-spacing: 0.12em; cursor: pointer; }
+.aka-cookie-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; flex-shrink: 0; }
+.aka-cookie-copy a { color: #f4f4ef; text-decoration: underline; }
+.aka-privacy-preferences { border: 0; padding: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: left; cursor: pointer; }
+.aka-privacy-preferences:hover { text-decoration: underline; }
+.aka-cookie-inner button { flex: 0 0 auto; box-sizing: border-box; min-width: 130px; padding: 13px 20px; border: 1px solid rgba(244,244,239,0.38); border-radius: 999px; background: #f4f4ef; color: #111; font-size: 9px; font-weight: 800; letter-spacing: 0.12em; cursor: pointer; }
 .aka-cookie-inner button:hover { background: transparent; color: #f4f4ef; }
 
 @media (max-width: 900px) {

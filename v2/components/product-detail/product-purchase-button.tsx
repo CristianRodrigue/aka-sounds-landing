@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { C6PurchaseModal, type C6ModalState } from "./c6-purchase-modal";
 import { commerceApiUrl } from "./commerce-api";
-import { captureCheckoutAdvertising, storeAdvertisingChoiceEnabled } from "./purchase-advertising";
+import { captureCheckoutAdvertising } from "./purchase-advertising";
+import { privacyPreferenceChanged } from "@/lib/privacy-preference";
 import { ReturningCheckoutVerification } from "./returning-checkout-verification";
 import { halloweenCheckoutDiscount, halloweenProduct } from "@/lib/campaigns/halloween-2026";
 import { trackHalloween } from "@/lib/campaigns/halloween-analytics";
@@ -176,7 +177,6 @@ export function ProductPurchaseButton({
   const sandboxPublicDiscountId = sandboxCheckout?.publicDiscountId;
   const showReturningCheckout = Boolean(sandboxCheckout?.returningVerification || (!sandboxClientToken && !compact && !christmasPreview && returningOffer));
   const [checkoutReady, setCheckoutReady] = useState(false);
-  const [advertising, setAdvertising] = useState(false);
   const [message, setMessage] = useState("");
   const [modalState, setModalState] = useState<C6ModalState | null>(null);
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
@@ -203,18 +203,34 @@ export function ProductPurchaseButton({
     return sandboxClientToken ? path : commerceApiUrl(path);
   }, [sandboxClientToken]);
 
+  const updateCheckoutAdvertising = useCallback(async (session: PurchaseSessionResponse) => {
+    const advertising = captureCheckoutAdvertising();
+    if (!advertising) return;
+    await fetch(checkoutPath("/api/purchase-access/session"), {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "advertising", sessionId: session.sessionId, browserSecret: session.browserSecret, advertising }),
+      signal: AbortSignal.timeout(1500),
+    }).catch(() => undefined);
+  }, [checkoutPath]);
+
+  useEffect(() => {
+    const revoke = () => {
+      const session = sessionRef.current;
+      if (session && captureCheckoutAdvertising()?.consent === false) void updateCheckoutAdvertising(session);
+    };
+    window.addEventListener(privacyPreferenceChanged, revoke);
+    window.addEventListener("focus", revoke);
+    return () => {
+      window.removeEventListener(privacyPreferenceChanged, revoke);
+      window.removeEventListener("focus", revoke);
+    };
+  }, [updateCheckoutAdvertising]);
+
   const ensureSession = useCallback(async (): Promise<PurchaseSessionResponse | null> => {
     const stored = sessionRef.current ?? readStoredSession(priceId);
     if (stored && readSessionLifecycle(priceId) === "active" && Date.parse(stored.expiresAt) > Date.now()) {
       sessionRef.current = stored;
-      if (storeAdvertisingChoiceEnabled) {
-        await fetch(checkoutPath("/api/purchase-access/session"), {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "advertising", sessionId: stored.sessionId, browserSecret: stored.browserSecret,
-            advertising: captureCheckoutAdvertising(advertising) }),
-          signal: AbortSignal.timeout(1500),
-        }).catch(() => undefined);
-      }
+      await updateCheckoutAdvertising(stored);
       return stored;
     }
 
@@ -222,7 +238,7 @@ export function ProductPurchaseButton({
       const response = await fetch(checkoutPath("/api/purchase-access/session"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ priceId, advertising: captureCheckoutAdvertising(advertising) }),
+        body: JSON.stringify({ priceId, advertising: captureCheckoutAdvertising() }),
       });
       if (!response.ok) return null;
       const body: unknown = await response.json();
@@ -233,7 +249,7 @@ export function ProductPurchaseButton({
     } catch {
       return null;
     }
-  }, [advertising, checkoutPath, priceId]);
+  }, [checkoutPath, priceId, updateCheckoutAdvertising]);
 
   const fetchStatus = useCallback(async (session: PurchaseSessionResponse): Promise<PurchaseStatusResponse | null> => {
     const controller = new AbortController();
@@ -346,11 +362,11 @@ export function ProductPurchaseButton({
       customData: { purchase_session_id: session.sessionId },
       ...campaignDiscount,
     };
-    if (storeAdvertisingChoiceEnabled && advertising && checkoutOptions.customData) {
+    if (captureCheckoutAdvertising()?.consent && checkoutOptions.customData) {
       checkoutOptions.customData = { ...checkoutOptions.customData, store_meta_advertising: true };
     }
     window.Paddle.Checkout.open(checkoutOptions);
-  }, [advertising, christmasOffer, christmasPreview, ensureSession, handlePaddleEvent, priceId, sandboxClientToken, sandboxPublicDiscountId]);
+  }, [christmasOffer, christmasPreview, ensureSession, handlePaddleEvent, priceId, sandboxClientToken, sandboxPublicDiscountId]);
 
   const openReturningCheckout = (session: PurchaseSessionResponse, transactionId: string, customerAuthToken: string): boolean => {
     if (!showReturningCheckout || (!sandboxClientToken && (!returningOffer || Date.now() >= returningOffer.endsAt))
@@ -513,11 +529,7 @@ export function ProductPurchaseButton({
             {checkoutReady ? "SECURE PADDLE CHECKOUT" : "PADDLE CHECKOUT"}
           </span>
         ) : null}
-        {storeAdvertisingChoiceEnabled && <label className="product-v2-checkout-note">
-          <input type="checkbox" checked={advertising} onChange={event => setAdvertising(event.target.checked)} />
-          Allow Meta advertising measurement for this checkout. <a href="/privacy">Privacy</a>
-        </label>}
-        {showReturningCheckout && <ReturningCheckoutVerification advertising={advertising} priceId={priceId} endpoint={checkoutPath("/api/purchase-access/returning")} ready={checkoutReady} onCheckout={openReturningCheckout} />}
+        {showReturningCheckout && <ReturningCheckoutVerification priceId={priceId} endpoint={checkoutPath("/api/purchase-access/returning")} ready={checkoutReady} onCheckout={openReturningCheckout} />}
       </div>
       <C6PurchaseModal
         state={modalState}

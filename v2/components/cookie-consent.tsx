@@ -1,48 +1,85 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { initializeAnalytics } from "@/lib/analytics";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { setAnalyticsConsent } from "@/lib/analytics";
+import { openPrivacyPreferences, privacyPreferenceChanged, readPrivacyPreference, savePrivacyPreference } from "@/lib/privacy-preference";
+import type { PrivacyPreference } from "@/lib/privacy-preference";
 
-const CONSENT_COOKIE = "akasounds_cookie_consent";
-const ACCEPTED_VALUE = "accepted";
-
-function hasAcceptedConsent() {
-  return document.cookie.split("; ").some((cookie) => cookie === `${CONSENT_COOKIE}=${ACCEPTED_VALUE}`);
-}
-
-function persistConsent() {
-  const expires = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toUTCString();
-  document.cookie = `${CONSENT_COOKIE}=${ACCEPTED_VALUE}; expires=${expires}; path=/; SameSite=Lax`;
+export function PrivacyPreferencesLink() {
+  return <button type="button" className="aka-privacy-preferences" onClick={() => window.dispatchEvent(new Event(openPrivacyPreferences))}>PRIVACY CHOICES</button>;
 }
 
 export function CookieConsent() {
   const [visible, setVisible] = useState(false);
+  const opener = useRef<HTMLElement | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
-    if (hasAcceptedConsent()) {
-      initializeAnalytics();
-      return;
-    }
-    const timer = window.setTimeout(() => setVisible(true), 1500);
-    return () => window.clearTimeout(timer);
+    let applied = readPrivacyPreference();
+    setAnalyticsConsent(applied === "accepted");
+    const sync = () => {
+      const current = readPrivacyPreference();
+      if (current === applied) return;
+      applied = current;
+      setAnalyticsConsent(current === "accepted");
+    };
+    const open = () => {
+      opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      setVisible(true);
+    };
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === privacyPreferenceChanged) {
+        sync();
+        window.dispatchEvent(new Event(privacyPreferenceChanged));
+      }
+    };
+    const timer = window.setTimeout(() => {
+      if (!readPrivacyPreference()) setVisible(true);
+    }, 1500);
+    window.addEventListener(privacyPreferenceChanged, sync);
+    window.addEventListener(openPrivacyPreferences, open);
+    window.addEventListener("storage", onStorage);
+    window.addEventListener("focus", sync);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener(privacyPreferenceChanged, sync);
+      window.removeEventListener(openPrivacyPreferences, open);
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("focus", sync);
+    };
   }, []);
 
-  const accept = () => {
-    persistConsent();
+  useEffect(() => {
+    if (visible && opener.current) heading.current?.focus();
+  }, [visible]);
+
+  const close = () => {
     setVisible(false);
-    initializeAnalytics();
+    opener.current?.focus();
+    opener.current = null;
+  };
+
+  const choose = (preference: PrivacyPreference) => {
+    savePrivacyPreference(preference);
+    close();
   };
 
   if (!visible) return null;
 
   return (
-    <aside className="aka-cookie-banner" role="dialog" aria-label="Cookie consent">
+    <aside className="aka-cookie-banner" role="dialog" aria-labelledby="aka-privacy-title" aria-describedby="aka-privacy-copy" onKeyDown={event => { if (event.key === "Escape") close(); }}>
       <div className="aka-cookie-inner">
         <div>
-          <p className="aka-cookie-kicker">DATA FOR ANNIHILATION.</p>
-          <p className="aka-cookie-copy">We use cookies to keep the site fast, stable, and tuned for the AKA SOUNDS experience.</p>
+          <h2 id="aka-privacy-title" ref={heading} tabIndex={-1} className="aka-cookie-kicker">YOUR PRIVACY CHOICES.</h2>
+          <p id="aka-privacy-copy" className="aka-cookie-copy">
+            Optional cookies let Google measure site activity and Meta measure visits and completed purchases. You can shop and download either way. <Link href="/privacy">Privacy policy</Link>
+          </p>
         </div>
-        <button type="button" onClick={accept}>ACCEPT &amp; CONTINUE</button>
+        <div className="aka-cookie-actions">
+          <button type="button" onClick={() => choose("rejected")}>REJECT OPTIONAL</button>
+          <button type="button" onClick={() => choose("accepted")}>ACCEPT OPTIONAL</button>
+        </div>
       </div>
     </aside>
   );

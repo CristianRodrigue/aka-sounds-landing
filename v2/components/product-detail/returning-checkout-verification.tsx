@@ -13,7 +13,6 @@ interface ReturningCheckoutVerificationProps {
   readonly priceId: string;
   readonly endpoint: string;
   readonly ready: boolean;
-  readonly advertising?: boolean;
   readonly onCheckout: (session: ReturningPurchaseSession, transactionId: string, customerAuthToken: string) => boolean;
 }
 
@@ -29,7 +28,7 @@ function isSession(value: unknown): value is ReturningPurchaseSession {
     && "browserSecret" in value && typeof value.browserSecret === "string" && "expiresAt" in value && typeof value.expiresAt === "string");
 }
 
-export function ReturningCheckoutVerification({ priceId, endpoint, ready, advertising = false, onCheckout }: ReturningCheckoutVerificationProps) {
+export function ReturningCheckoutVerification({ priceId, endpoint, ready, onCheckout }: ReturningCheckoutVerificationProps) {
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [session, setSession] = useState<ReturningPurchaseSession | null>(null);
@@ -43,7 +42,7 @@ export function ReturningCheckoutVerification({ priceId, endpoint, ready, advert
     setNote("");
     try {
       const result = session ? await send(endpoint, { action: "verify", email, code, sessionId: session.sessionId, browserSecret: session.browserSecret,
-          advertising: captureCheckoutAdvertising(advertising) })
+          advertising: captureCheckoutAdvertising() })
         : await send(endpoint, { action: "send", email, priceId });
       if (result.status === "CODE_REQUESTED" && isSession(result.session)) {
         setSession(result.session);

@@ -7,6 +7,7 @@ const testDataset = process.env.NEXT_PUBLIC_META_STORE_DEV_DATASET_ID;
 const META_PIXEL_ID = isProduction ? STORE_DATASET
   : testDataset && /^\d{8,24}$/.test(testDataset) && testDataset !== STORE_DATASET ? testDataset : null;
 let analyticsInitialized = false;
+let analyticsAllowed = false;
 
 type MetaPixel = ((...args: unknown[]) => void) & {
   callMethod?: (...args: unknown[]) => void;
@@ -23,9 +24,21 @@ type AnalyticsWindow = Window & {
   _fbq?: MetaPixel;
 };
 
-export function initializeAnalytics() {
-  if (analyticsInitialized || typeof window === "undefined") return;
+export function setAnalyticsConsent(allowed: boolean) {
+  if (typeof window === "undefined" || allowed === analyticsAllowed) return;
+  analyticsAllowed = allowed;
   const analyticsWindow = window as AnalyticsWindow;
+  if (GOOGLE_ANALYTICS_ID) Object.assign(analyticsWindow, { ["ga-disable-" + GOOGLE_ANALYTICS_ID]: !allowed });
+  if (!allowed) {
+    const pixel = analyticsWindow.fbq;
+    if (pixel && !pixel.callMethod) pixel.queue = pixel.queue.filter(([command]) => command !== "track" && command !== "trackCustom");
+    pixel?.("consent", "revoke");
+    return;
+  }
+  if (analyticsInitialized) {
+    analyticsWindow.fbq?.("consent", "grant");
+    return;
+  }
   if (document.documentElement.dataset.akaAnalyticsInitialized === "true") {
     analyticsInitialized = true;
     return;
@@ -61,6 +74,7 @@ export function initializeAnalytics() {
     analyticsWindow.fbq = fbq;
     analyticsWindow._fbq = fbq;
   }
+  analyticsWindow.fbq("consent", "grant");
   analyticsWindow.fbq("init", META_PIXEL_ID);
   analyticsWindow.fbq("track", "PageView");
   if (!document.querySelector(`script[data-aka-analytics="meta"]`)) {

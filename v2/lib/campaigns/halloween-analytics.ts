@@ -1,5 +1,6 @@
 "use client";
 
+import { readPrivacyPreference } from "@/lib/privacy-preference";
 import { HALLOWEEN_2026 } from "./halloween-2026";
 
 const attributionKeys = ["source", "medium", "campaign", "content"] as const;
@@ -16,7 +17,7 @@ export function readCampaignAttribution(search: string): Attribution {
 }
 
 export function trackHalloween(event: CampaignEvent, detail: Record<string, string | number> = {}) {
-  if (typeof window === "undefined" || !document.cookie.split("; ").includes("akasounds_cookie_consent=accepted")) return false;
+  if (typeof window === "undefined" || readPrivacyPreference() !== "accepted") return false;
   const gtag = (window as CampaignWindow).gtag;
   if (!gtag) return false;
   let attribution: Attribution = {};

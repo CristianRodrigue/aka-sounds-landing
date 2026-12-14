@@ -1,3 +1,4 @@
+import { PrivacyPreferencesLink } from "@/components/cookie-consent";
 import Image from "next/image";
 import Link from "next/link";
 import { ProductAudioPreview } from "./product-audio-preview";
@@ -197,7 +198,7 @@ export function ProductFooter() {
           <div><span>CONTENT</span><Link href="/#tutorials">TUTORIALS</Link></div>
           <div><span>BRAND</span><Link href="/#about">ABOUT</Link><a href="/deat_aka">DEAT AKA</a></div>
           <div><span>SOCIAL</span><a href="https://www.youtube.com/@Aka_sounds">YOUTUBE</a><a href="https://soundcloud.com/deat_aka">SOUNDCLOUD</a><a href="https://www.instagram.com/aka_sounds/">INSTAGRAM</a><a href="https://open.spotify.com/intl-es/artist/2J50ThxDETbxoqoT4KP9bU?si=e1WUj9Z6TfOckAKzqED8hg">SPOTIFY</a></div>
-          <div><span>LEGAL</span><a href="/privacy">PRIVACY</a><a href="/terms">TERMS</a><a href="/refunds">REFUNDS</a><a href="/contact">CONTACT</a></div>
+          <div><span>LEGAL</span><a href="/privacy">PRIVACY</a><PrivacyPreferencesLink /><a href="/terms">TERMS</a><a href="/refunds">REFUNDS</a><a href="/contact">CONTACT</a></div>
         </nav>
         <div className="footer-b2-bottom"><span>© AKA SOUNDS</span><span>PRODUCTS / CONTENT / BRAND</span></div>
       </div>

@@ -1,3 +1,4 @@
+import { PrivacyPreferencesLink } from "@/components/cookie-consent";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { SiteNavigation } from "./site-navigation";
@@ -70,7 +71,7 @@ function SupportFooter() {
           <div><span>CONTENT</span><Link href="/#tutorials">TUTORIALS</Link></div>
           <div><span>BRAND</span><Link href="/#about">ABOUT</Link><Link href="/deat_aka">DEAT AKA</Link></div>
           <div><span>SOCIAL</span><a href="https://www.youtube.com/@Aka_sounds">YOUTUBE</a><a href="https://soundcloud.com/deat_aka">SOUNDCLOUD</a><a href="https://www.instagram.com/aka_sounds/">INSTAGRAM</a><a href="https://open.spotify.com/intl-es/artist/2J50ThxDETbxoqoT4KP9bU?si=e1WUj9Z6TfOckAKzqED8hg">SPOTIFY</a></div>
-          <div><span>LEGAL</span><Link href="/privacy">PRIVACY</Link><Link href="/terms">TERMS</Link><Link href="/refunds">REFUNDS</Link><Link href="/contact">CONTACT</Link></div>
+          <div><span>LEGAL</span><Link href="/privacy">PRIVACY</Link><PrivacyPreferencesLink /><Link href="/terms">TERMS</Link><Link href="/refunds">REFUNDS</Link><Link href="/contact">CONTACT</Link></div>
         </nav>
         <div className="footer-b2-bottom"><span>© AKA SOUNDS</span><span>PRODUCTS / CONTENT / BRAND</span></div>
       </div>
