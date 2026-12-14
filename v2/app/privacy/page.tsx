@@ -21,6 +21,7 @@ export default function PrivacyPage() {
       </SupportSection>
       <SupportSection heading="3 / Cookies and Tracking">
         <p>We use essential cookies to maintain your session and ensure the website functions correctly.</p>
+        {process.env.NEXT_PUBLIC_AKA_META_PURCHASE_CONSENT === "true" && <p>If you opt in at checkout, we share the completed purchase amount, currency, order ID, time and product page with Meta for advertising measurement. When available, this includes Meta browser or click identifiers and browser information. You can leave the option unchecked and still buy and download your product.</p>}
       </SupportSection>
       <SupportSection heading="4 / Data Sharing">
         <p>We do not sell, trade, or rent your personal information to third parties. Your data is only shared with necessary third-party service providers, such as payment processors, to complete your transactions.</p>

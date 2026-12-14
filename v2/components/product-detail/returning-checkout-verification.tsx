@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { captureCheckoutAdvertising } from "./purchase-advertising";
 
 export interface ReturningPurchaseSession {
   readonly sessionId: string;
@@ -12,6 +13,7 @@ interface ReturningCheckoutVerificationProps {
   readonly priceId: string;
   readonly endpoint: string;
   readonly ready: boolean;
+  readonly advertising?: boolean;
   readonly onCheckout: (session: ReturningPurchaseSession, transactionId: string, customerAuthToken: string) => boolean;
 }
 
@@ -27,7 +29,7 @@ function isSession(value: unknown): value is ReturningPurchaseSession {
     && "browserSecret" in value && typeof value.browserSecret === "string" && "expiresAt" in value && typeof value.expiresAt === "string");
 }
 
-export function ReturningCheckoutVerification({ priceId, endpoint, ready, onCheckout }: ReturningCheckoutVerificationProps) {
+export function ReturningCheckoutVerification({ priceId, endpoint, ready, advertising = false, onCheckout }: ReturningCheckoutVerificationProps) {
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [session, setSession] = useState<ReturningPurchaseSession | null>(null);
@@ -40,7 +42,8 @@ export function ReturningCheckoutVerification({ priceId, endpoint, ready, onChec
     setBusy(true);
     setNote("");
     try {
-      const result = session ? await send(endpoint, { action: "verify", email, code, sessionId: session.sessionId, browserSecret: session.browserSecret })
+      const result = session ? await send(endpoint, { action: "verify", email, code, sessionId: session.sessionId, browserSecret: session.browserSecret,
+          advertising: captureCheckoutAdvertising(advertising) })
         : await send(endpoint, { action: "send", email, priceId });
       if (result.status === "CODE_REQUESTED" && isSession(result.session)) {
         setSession(result.session);
