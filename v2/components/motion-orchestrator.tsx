@@ -15,12 +15,15 @@ export function MotionOrchestrator({ reversible = false }: MotionOrchestratorPro
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const productPage = document.querySelector(".product-v2-page");
-    if (productPage && window.location.hash) {
+    // A browser check can preserve the fragment but drop the initial scroll.
+    const freeSounds = window.location.pathname === "/" && window.location.hash === "#free-sounds";
+    if ((productPage && window.location.hash) || freeSounds) {
       const targetId = decodeURIComponent(window.location.hash.slice(1));
       const target = document.getElementById(targetId);
       if (target) {
         window.requestAnimationFrame(() => {
           window.requestAnimationFrame(() => {
+            if (freeSounds && (window.scrollY !== 0 || window.location.hash !== "#free-sounds")) return;
             target.scrollIntoView({ behavior: reducedMotion.matches ? "auto" : "smooth", block: "start" });
           });
         });
