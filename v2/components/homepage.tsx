@@ -1,3 +1,4 @@
+import { purchaseRecoveryHref } from "@/lib/purchase-recovery-link";
 import { PrivacyPreferencesLink } from "@/components/cookie-consent";
 import { Fragment, type ReactNode } from "react";
 import Link from "next/link";
@@ -101,8 +102,13 @@ export function AkaHomepage() {
         {!protocol && <HeroShapeGrid />}
         <SiteNavigation home />
 
-        <div className="signal-ticker" aria-label="AKA Sounds current signals">
-          <div className="signal-ticker-viewport">
+        <div className={purchaseRecoveryHref ? "signal-ticker signal-ticker--with-recovery" : "signal-ticker"}>
+          {purchaseRecoveryHref && (
+            <Link className="home-recovery-cta" href={purchaseRecoveryHref}>
+              Recover your purchase <span aria-hidden="true">↗</span>
+            </Link>
+          )}
+          <div className="signal-ticker-viewport" aria-label="AKA Sounds current signals">
             <div className="signal-ticker-track">
               {[false, true].map((duplicate) => (
                 <div className="signal-ticker-sequence" key={String(duplicate)} aria-hidden={duplicate || undefined}>
@@ -166,7 +172,7 @@ export function AkaHomepage() {
             <h2>STRUCTURED DIRECTORY</h2>
           </div>
           <nav className="footer-b2-directory" aria-label="Footer directory" data-motion-reveal data-motion-delay="90">
-            <div><span>PRODUCTS</span><a href="#sample-packs">SAMPLE PACKS</a>{protocol && <a href="#daw-projects">DAW PROJECTS</a>}<a href="#free-sounds">FREE SOUNDS</a></div>
+            <div><span>PRODUCTS</span><a href="#sample-packs">SAMPLE PACKS</a>{protocol && <a href="#daw-projects">DAW PROJECTS</a>}<a href="#free-sounds">FREE SOUNDS</a>{purchaseRecoveryHref && <a href={purchaseRecoveryHref}>RECOVER YOUR PURCHASE</a>}</div>
             <div><span>CONTENT</span><a href="#tutorials">TUTORIALS</a></div>
             <div><span>BRAND</span><a href="#about">ABOUT</a><a href="/deat_aka">DEAT AKA</a></div>
             <div><span>SOCIAL</span><a href="https://www.youtube.com/@Aka_sounds">YOUTUBE</a><a href="https://soundcloud.com/deat_aka">SOUNDCLOUD</a><a href="https://www.instagram.com/aka_sounds/">INSTAGRAM</a><a href="https://open.spotify.com/intl-es/artist/2J50ThxDETbxoqoT4KP9bU?si=e1WUj9Z6TfOckAKzqED8hg">SPOTIFY</a></div>

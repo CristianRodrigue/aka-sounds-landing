@@ -1,3 +1,4 @@
+import { purchaseRecoveryHref } from "@/lib/purchase-recovery-link";
 import { SupportPage, SupportSection } from "@/components/support-page";
 import { createPageMetadata } from "@/lib/seo";
 
@@ -14,6 +15,9 @@ export default function ContactPage() {
         <p>Need support or have a question about a pack?</p>
         <p>You can reach out to us at any time. We usually respond within 24-48 hours.</p>
       </SupportSection>
+      {purchaseRecoveryHref && <SupportSection heading="Paid downloads">
+        <p><a className="support-page-inline-link" href={purchaseRecoveryHref}>Recover your purchase</a></p>
+      </SupportSection>}
       <SupportSection heading="Email">
         <p><a className="support-page-inline-link" href="mailto:contact@akasounds.com">contact@akasounds.com</a></p>
       </SupportSection>
