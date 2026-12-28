@@ -102,12 +102,7 @@ export function AkaHomepage() {
         {!protocol && <HeroShapeGrid />}
         <SiteNavigation home />
 
-        <div className={purchaseRecoveryHref ? "signal-ticker signal-ticker--with-recovery" : "signal-ticker"}>
-          {purchaseRecoveryHref && (
-            <Link className="home-recovery-cta" href={purchaseRecoveryHref}>
-              Recover your purchase <span aria-hidden="true">↗</span>
-            </Link>
-          )}
+        <div className="signal-ticker">
           <div className="signal-ticker-viewport" aria-label="AKA Sounds current signals">
             <div className="signal-ticker-track">
               {[false, true].map((duplicate) => (

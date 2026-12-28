@@ -2124,44 +2124,6 @@ html.nav-scrolled .hero-exact-section .home-nav {
   overflow: hidden;
 }
 
-.hero-exact-section .signal-ticker.signal-ticker--with-recovery {
-  height: 44px;
-}
-
-.signal-ticker--with-recovery .signal-ticker-viewport {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.hero-exact-section .signal-ticker .home-recovery-cta {
-  flex: 0 0 auto;
-  align-self: stretch;
-  gap: 12px;
-  height: auto;
-  padding: 0 clamp(14px, 2.6vw, 36px);
-  background: var(--ink);
-  color: var(--off-white);
-  font-size: 11px;
-  letter-spacing: 0.085em;
-}
-
-.hero-exact-section .signal-ticker .home-recovery-cta span {
-  padding: 0;
-  color: inherit;
-}
-
-.hero-exact-section .signal-ticker .home-recovery-cta:hover,
-.hero-exact-section .signal-ticker .home-recovery-cta:focus-visible {
-  background: var(--off-white);
-  color: var(--ink);
-}
-
-.hero-exact-section .signal-ticker .home-recovery-cta:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: -4px;
-}
-
-
 .signal-ticker-track {
   display: flex;
   width: max-content;
