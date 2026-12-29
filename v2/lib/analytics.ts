@@ -1,7 +1,9 @@
 "use client";
 
+import { storeId, pageFields, publicStorePage, withdrawAnalytics, productView } from "./store-analytics";
+import { readPrivacyPreference } from "./privacy-preference";
 const isProduction = process.env.NODE_ENV === "production";
-const GOOGLE_ANALYTICS_ID = isProduction ? "G-LV0HHXVPZT" : null;
+const GOOGLE_ANALYTICS_ID = isProduction ? storeId : null;
 const STORE_DATASET = "868470356186101";
 const testDataset = process.env.NEXT_PUBLIC_META_STORE_DEV_DATASET_ID;
 const META_PIXEL_ID = isProduction ? STORE_DATASET
@@ -24,11 +26,41 @@ type AnalyticsWindow = Window & {
   _fbq?: MetaPixel;
 };
 
+let googleLoaded = false;
+let lastPage = "";
+export function syncStorePage() {
+  if (!GOOGLE_ANALYTICS_ID) return;
+  const w = window as AnalyticsWindow;
+  const enabled = analyticsAllowed && readPrivacyPreference() === "accepted" && publicStorePage();
+  Object.assign(w, { ["ga-disable-" + GOOGLE_ANALYTICS_ID]: !enabled });
+  if (!enabled) { lastPage = ""; return; }
+  if (!googleLoaded) {
+    w.dataLayer = w.dataLayer || [];
+    w.gtag = w.gtag || function gtag() { w.dataLayer?.push(arguments); };
+    w.gtag("js", new Date());
+    w.gtag("config", GOOGLE_ANALYTICS_ID, {send_page_view:false, ...pageFields()});
+    if (!document.querySelector('script[data-aka-analytics="google"]')) {
+      const script = document.createElement("script");
+      script.async = true;
+      script.src = "https://www.googletagmanager.com/gtag/js?id=" + GOOGLE_ANALYTICS_ID;
+      script.dataset.akaAnalytics = "google";
+      document.head.appendChild(script);
+    }
+    googleLoaded = true;
+  }
+  if (lastPage !== location.pathname) {
+    lastPage = location.pathname;
+    w.gtag?.("event","page_view",{send_to:storeId,...pageFields(),page_title:document.title});
+    productView();
+  }
+}
+
 export function setAnalyticsConsent(allowed: boolean) {
   if (typeof window === "undefined" || allowed === analyticsAllowed) return;
   analyticsAllowed = allowed;
   const analyticsWindow = window as AnalyticsWindow;
-  if (GOOGLE_ANALYTICS_ID) Object.assign(analyticsWindow, { ["ga-disable-" + GOOGLE_ANALYTICS_ID]: !allowed });
+  if (!allowed) withdrawAnalytics();
+  try { syncStorePage(); } catch { /* Analytics is optional. */ }
   if (!allowed) {
     const pixel = analyticsWindow.fbq;
     if (pixel && !pixel.callMethod) pixel.queue = pixel.queue.filter(([command]) => command !== "track" && command !== "trackCustom");
@@ -46,21 +78,7 @@ export function setAnalyticsConsent(allowed: boolean) {
   analyticsInitialized = true;
   document.documentElement.dataset.akaAnalyticsInitialized = "true";
 
-  if (GOOGLE_ANALYTICS_ID) {
-    analyticsWindow.dataLayer = analyticsWindow.dataLayer || [];
-    analyticsWindow.gtag = analyticsWindow.gtag || function gtag() {
-      analyticsWindow.dataLayer?.push(arguments);
-    };
-    analyticsWindow.gtag("js", new Date());
-    analyticsWindow.gtag("config", GOOGLE_ANALYTICS_ID);
-    if (!document.querySelector(`script[data-aka-analytics="google"]`)) {
-      const script = document.createElement("script");
-      script.async = true;
-      script.src = `https://www.googletagmanager.com/gtag/js?id=${GOOGLE_ANALYTICS_ID}`;
-      script.dataset.akaAnalytics = "google";
-      document.head.appendChild(script);
-    }
-  }
+
 
   if (!META_PIXEL_ID) {
     window.dispatchEvent(new Event("aka:analytics-ready"));

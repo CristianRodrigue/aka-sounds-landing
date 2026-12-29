@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { setAnalyticsConsent } from "@/lib/analytics";
+import { setAnalyticsConsent, syncStorePage } from "@/lib/analytics";
+import { usePathname } from "next/navigation";
+import { markInternalBrowser, starterClick } from "@/lib/store-analytics";
 import { openPrivacyPreferences, privacyPreferenceChanged, readPrivacyPreference, savePrivacyPreference } from "@/lib/privacy-preference";
 import type { PrivacyPreference } from "@/lib/privacy-preference";
 
@@ -11,6 +13,12 @@ export function PrivacyPreferencesLink() {
 }
 
 export function CookieConsent() {
+  const pathname = usePathname();
+  useEffect(() => {
+    try { markInternalBrowser(); syncStorePage(); } catch { /* Optional analytics. */ }
+    document.addEventListener("click",starterClick,true);
+    return () => document.removeEventListener("click",starterClick,true);
+  }, [pathname]);
   const [visible, setVisible] = useState(false);
   const opener = useRef<HTMLElement | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);

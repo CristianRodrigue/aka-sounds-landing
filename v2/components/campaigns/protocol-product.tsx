@@ -194,6 +194,7 @@ export function ProtocolProductSections({
                       <ProductPurchaseButton
                         priceId={priceId}
                         productName={edition.name}
+                        analyticsSlug={edition.slug}
                         label={purchaseLabels[key]}
                         christmasEligiblePrice={saleEnabled}
                         returningEligiblePrice
@@ -242,7 +243,7 @@ export function ProtocolProductSections({
             <p className={styles.body}>{protocolEditions.free.description} Includes 3 kicks, 2 screeches, 2 bass/lead presets and 1 FX preset.</p>
           </div>
           {priceIds.free ? (
-            <ProductPurchaseButton priceId={priceIds.free} productName={protocolEditions.free.name} label="GET FREE STARTER PACK" sandboxCheckout={sandboxCheckout ? { clientToken: sandboxCheckout.clientToken } : undefined} />
+            <ProductPurchaseButton priceId={priceIds.free} analyticsSlug={protocolEditions.free.slug} productName={protocolEditions.free.name} label="GET FREE STARTER PACK" sandboxCheckout={sandboxCheckout ? { clientToken: sandboxCheckout.clientToken } : undefined} />
           ) : previewPricing ? <ProtocolDownloadPreview /> : <p className={styles.format}>$0.00 / DOWNLOAD COMING SOON</p>}
         </section>
 

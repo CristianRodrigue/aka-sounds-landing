@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { protocolTrackDemos } from "./campaigns/protocol-track-demos";
+import { demoEvent } from "@/lib/store-analytics";
 import productStyles from "./campaigns/protocol-product.module.css";
 import styles from "./homepage-demos.module.css";
 
@@ -47,7 +48,9 @@ export function HomepageDemos() {
   return (
     <div className={styles.player} role="group" aria-label="Hard Dance Protocol demos">
       <audio ref={audio} preload="none"
-        onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)}
+        onPlaying={e => demoEvent(e.currentTarget, track.name, "home")}
+        onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
+        onEnded={e => { setPlaying(false); demoEvent(e.currentTarget, track.name, "home", true); }}
         onError={() => { setPlaying(false); setFailed(true); }} />
       <button type="button" className={styles.skip} onClick={() => skip(-1)} aria-label="Previous demo">
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4h2v12H3zM16 4 6 10l10 6z" /></svg>

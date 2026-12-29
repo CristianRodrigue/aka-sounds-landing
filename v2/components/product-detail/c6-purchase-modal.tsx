@@ -15,6 +15,7 @@ type C6PurchaseModalProps = {
   readonly preview?: boolean;
   readonly onCheckAgain: () => void;
   readonly onDone: () => void;
+  readonly onDownloadClick?: () => void;
 };
 
 export function C6PurchaseModal({
@@ -26,6 +27,7 @@ export function C6PurchaseModal({
   preview = false,
   onCheckAgain,
   onDone,
+  onDownloadClick,
 }: C6PurchaseModalProps) {
   const mounted = useSyncExternalStore(
     () => () => undefined,
@@ -79,7 +81,7 @@ export function C6PurchaseModal({
                 </>
               )}
               <div className={styles.actions}>
-                <a className="product-v2-buy-button" href={ready} target="_blank" rel="noreferrer">
+                <a className="product-v2-buy-button" href={ready} target="_blank" rel="noreferrer" onClick={onDownloadClick}>
                   DOWNLOAD YOUR PACK <span aria-hidden="true">→</span>
                 </a>
                 <button type="button" className={styles.textAction} onClick={onDone}>DONE</button>

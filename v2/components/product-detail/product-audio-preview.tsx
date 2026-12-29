@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import type { ProductPreviewTrack } from "./product-data";
+import { demoEvent } from "@/lib/store-analytics";
 import tabStyles from "./product-audio-tabs.module.css";
 
 type AudioIconName = "play" | "pause" | "previous" | "next" | "volume" | "mute";
@@ -154,7 +155,11 @@ export function ProductAudioPreview({
           setIsPlaying(true);
         }}
         onPause={() => setIsPlaying(false)}
-        onEnded={handleEnded}
+        onPlaying={e => { if (layout === "tabs") demoEvent(e.currentTarget, current.name, "product"); }}
+        onEnded={e => {
+          handleEnded();
+          if (layout === "tabs") demoEvent(e.currentTarget, current.name, "product", true);
+        }}
     />
   );
   const waveformControl = waveform ? (

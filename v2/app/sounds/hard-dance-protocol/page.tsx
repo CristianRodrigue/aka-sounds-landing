@@ -31,7 +31,7 @@ export default async function HardDanceProtocolPage({
     <>
       {product && <StructuredData data={product} />}
       <SiteNavigation />
-      <main className={styles.productPage} id="protocol-top">
+      <main className={styles.productPage} id="protocol-top" data-store-sandbox={sandboxCheckout ? "true" : undefined}>
         {christmas && <ChristmasAtmosphere />}
         <ProtocolHero productPage launchPreview={!checkoutEnabled} videoPreview={videoPreview} />
         <ProtocolProductSections

@@ -5,6 +5,7 @@ import { C6PurchaseModal, type C6ModalState } from "./c6-purchase-modal";
 import { commerceApiUrl } from "./commerce-api";
 import { captureCheckoutAdvertising } from "./purchase-advertising";
 import { privacyPreferenceChanged } from "@/lib/privacy-preference";
+import { freeAction, observeCheckout, saleItem, trackStore } from "@/lib/store-analytics";
 import { ReturningCheckoutVerification } from "./returning-checkout-verification";
 import { halloweenCheckoutDiscount, halloweenProduct } from "@/lib/campaigns/halloween-2026";
 import { trackHalloween } from "@/lib/campaigns/halloween-analytics";
@@ -39,6 +40,7 @@ type PaddleApi = {
 type ActivePaddleCheckout = {
   readonly sessionId: string;
   readonly onCompleted: (event: PaddleCheckoutEvent) => void;
+  readonly onLoaded: () => void;
 };
 
 type PurchaseSessionResponse = {
@@ -65,6 +67,7 @@ const PREPARING_TIMEOUT_MS = 10_000;
 const STATUS_POLL_INTERVAL_MS = 1_000;
 
 function dispatchPaddleEvent(event: PaddleCheckoutEvent): void {
+  if (event?.name === "checkout.loaded") window.__akaPaddleActiveCheckout?.onLoaded();
   if (!isPaddleCheckoutCompletedEvent(event)) return;
   window.__akaPaddleActiveCheckout?.onCompleted(event);
 }
@@ -149,6 +152,7 @@ function wait(ms: number): Promise<void> {
 type ProductPurchaseButtonProps = {
   priceId: string;
   productName?: string;
+  analyticsSlug?: string;
   compact?: boolean;
   label?: string;
   variant?: "button" | "text" | "custom";
@@ -161,6 +165,7 @@ type ProductPurchaseButtonProps = {
 export function ProductPurchaseButton({
   priceId,
   productName = "YOUR SOUNDS",
+  analyticsSlug,
   compact = false,
   label = "BUY NOW",
   variant = "button",
@@ -174,6 +179,8 @@ export function ProductPurchaseButton({
   const returningOffer = useChristmasReturningOffer(priceId, returningEligiblePrice);
   const christmasPreview = useChristmasPreview();
   const sandboxClientToken = sandboxCheckout?.clientToken;
+  const analyticsDisabled = Boolean(sandboxCheckout || christmasPreview);
+  const item = analyticsDisabled ? undefined : saleItem(priceId, analyticsSlug);
   const sandboxPublicDiscountId = sandboxCheckout?.publicDiscountId;
   const showReturningCheckout = Boolean(sandboxCheckout?.returningVerification || (!sandboxClientToken && !compact && !christmasPreview && returningOffer));
   const [checkoutReady, setCheckoutReady] = useState(false);
@@ -182,8 +189,14 @@ export function ProductPurchaseButton({
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
   const [readyProductName, setReadyProductName] = useState(productName);
   const [checking, setChecking] = useState(false);
+  const measuredReady = useRef<string | null>(null);
   const pendingCheckoutRef = useRef(false);
   const sessionRef = useRef<PurchaseSessionResponse | null>(null);
+  useEffect(() => {
+    if (modalState !== "ready" || !downloadUrl || !sessionRef.current || measuredReady.current === sessionRef.current.sessionId) return;
+    measuredReady.current = sessionRef.current.sessionId;
+    freeAction(item, "ready");
+  }, [modalState, downloadUrl, item]);
   const flowIdRef = useRef(0);
   const statusRequestIdRef = useRef(0);
   const transactionIdRef = useRef<string | null>(null);
@@ -347,6 +360,7 @@ export function ProductPurchaseButton({
     window.__akaPaddleActiveCheckout = {
       sessionId: session.sessionId,
       onCompleted: handlePaddleEvent,
+      onLoaded: observeCheckout(item, session, analyticsDisabled),
     };
     const campaignDiscount = sandboxClientToken
       ? (sandboxPublicDiscountId ? { discountId: sandboxPublicDiscountId } : {})
@@ -366,7 +380,7 @@ export function ProductPurchaseButton({
       checkoutOptions.customData = { ...checkoutOptions.customData, store_meta_advertising: true };
     }
     window.Paddle.Checkout.open(checkoutOptions);
-  }, [christmasOffer, christmasPreview, ensureSession, handlePaddleEvent, priceId, sandboxClientToken, sandboxPublicDiscountId]);
+  }, [analyticsDisabled, item, christmasOffer, christmasPreview, ensureSession, handlePaddleEvent, priceId, sandboxClientToken, sandboxPublicDiscountId]);
 
   const openReturningCheckout = (session: PurchaseSessionResponse, transactionId: string, customerAuthToken: string): boolean => {
     if (!showReturningCheckout || (!sandboxClientToken && (!returningOffer || Date.now() >= returningOffer.endsAt))
@@ -378,7 +392,9 @@ export function ProductPurchaseButton({
     campaignCheckoutRef.current = false;
     christmasCheckoutRef.current = false;
     setMessage("");
-    window.__akaPaddleActiveCheckout = { sessionId: session.sessionId, onCompleted: handlePaddleEvent };
+    trackStore("checkout_click", item, "returning");
+    window.__akaPaddleActiveCheckout = { sessionId: session.sessionId, onCompleted: handlePaddleEvent,
+      onLoaded: observeCheckout(item, session, analyticsDisabled) };
     try {
       window.Paddle.Checkout.open({ transactionId, customerAuthToken, settings: { allowLogout: false, showAddDiscounts: false, variant: "multi-page" } });
       return true;
@@ -458,6 +474,8 @@ export function ProductPurchaseButton({
   }, [christmasOffer, halloweenSaleActive, returningOffer, sandboxClientToken]);
 
   const openCheckout = () => {
+    trackStore("checkout_click", item, compact ? "compact" : "primary");
+    freeAction(item,"request");
     if (!window.Paddle) {
       pendingCheckoutRef.current = true;
       setMessage("CHECKOUT LOADING");
@@ -539,6 +557,7 @@ export function ProductPurchaseButton({
         allowEscape={modalState !== "preparing"}
         onCheckAgain={checkAgain}
         onDone={closeModal}
+        onDownloadClick={() => freeAction(item,"download")}
       />
     </>
   );
