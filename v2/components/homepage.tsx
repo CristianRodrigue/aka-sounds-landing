@@ -13,6 +13,7 @@ import { SiteNavigation } from "./site-navigation";
 import { HalloweenLanding, HalloweenFeaturedPrice } from "./campaigns/halloween-campaign";
 import { ChristmasFeaturedPrice } from "./campaigns/christmas-offer";
 import { ChristmasAtmosphere, ChristmasLaunch } from "./campaigns/christmas-campaign";
+import { protocolEditionAnchors } from "./campaigns/protocol-merchandising";
 import christmasStyles from "./campaigns/christmas-campaign.module.css";
 import { CHRISTMAS_LAUNCH_HREF, PROTOCOL_PRODUCT_HREF, isChristmasCampaignVisible } from "@/lib/campaigns/christmas-2026";
 import { getProtocolStorefront } from "@/lib/campaigns/protocol-storefront";
@@ -90,7 +91,11 @@ export function AkaHomepage() {
       title: protocol ? "HARD DANCE PROTOCOL VOL. 1" : "MODERN RAW KICK ARSENAL VOL. 1",
       href: protocol ? CHRISTMAS_LAUNCH_HREF : "#sample-packs",
     },
-    { label: "FREE SOUNDS", title: protocol ? "HARD DANCE PROTOCOL FREE STARTER PACK" : "SERUM 2 HARD DANCE SCREECHES", href: "#free-sounds" },
+    {
+      label: "FREE SOUNDS",
+      title: protocol ? "HARD DANCE PROTOCOL FREE STARTER PACK" : "SERUM 2 HARD DANCE SCREECHES",
+      href: protocol ? `${PROTOCOL_PRODUCT_HREF}#${protocolEditionAnchors.free}` : "#free-sounds",
+    },
     { label: "NEW TUTORIAL", title: "HARD DANCE SCREECHES / SERUM 2 TUTORIAL", href: "#tutorials" },
   ];
 
@@ -119,7 +124,7 @@ export function AkaHomepage() {
           </div>
         </div>
 
-        <HomepageVisualIntro christmas={christmas} />
+        <HomepageVisualIntro protocol={Boolean(protocol)} />
         {protocol ? (
           <div id="featured-product" className={christmasStyles.featuredLaunch}>
             <ChristmasLaunch launchPreview={!checkoutEnabled || previewPricing} />

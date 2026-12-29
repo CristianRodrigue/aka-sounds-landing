@@ -7,22 +7,29 @@ import { ChristmasAtmosphere } from "@/components/campaigns/christmas-campaign";
 import { ProductAmbientFigure, ProductFooter } from "@/components/product-detail/product-detail-page";
 import styles from "@/components/campaigns/protocol-hero.module.css";
 import { isChristmasCampaignVisible } from "@/lib/campaigns/christmas-2026";
-import { createNoindexMetadata } from "@/lib/seo";
+import { StructuredData } from "@/components/structured-data";
+import { protocolMetadata, protocolProductData } from "@/lib/campaigns/protocol-seo";
 import { getProtocolStorefront } from "@/lib/campaigns/protocol-storefront";
 
-export const metadata = createNoindexMetadata("Hard Dance Protocol | AKA Sounds");
+export async function generateMetadata() {
+  await connection();
+  return protocolMetadata();
+}
 
 export default async function HardDanceProtocolPage({
   searchParams,
 }: PageProps<"/sounds/hard-dance-protocol">) {
   await connection();
-  const { previewPricing, checkoutEnabled, priceIds, saleEnabled, sandboxCheckout } = getProtocolStorefront();
+  const storefront = getProtocolStorefront();
+  const { previewPricing, checkoutEnabled, priceIds, saleEnabled, sandboxCheckout } = storefront;
   const videoPreview = !previewPricing || (await searchParams).hero !== "static";
   const christmas = isChristmasCampaignVisible();
   if (!christmas && !checkoutEnabled) notFound();
+  const product = protocolProductData(storefront);
 
   return (
     <>
+      {product && <StructuredData data={product} />}
       <SiteNavigation />
       <main className={styles.productPage} id="protocol-top">
         {christmas && <ChristmasAtmosphere />}

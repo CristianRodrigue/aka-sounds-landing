@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PROTOCOL_PRODUCT_HREF } from "@/lib/campaigns/christmas-2026";
 import { PROTOCOL_BONUS_PROJECT, PROTOCOL_PRESET_DISPLAY_COUNT } from "@/lib/campaigns/protocol-editions";
 import { ProtocolHeroVideoPreview } from "./protocol-hero-video-preview";
+import { protocolEditionAnchors } from "./protocol-merchandising";
 import styles from "./protocol-hero.module.css";
 import productStyles from "./protocol-product.module.css";
 
@@ -75,7 +76,9 @@ export function ProtocolHero({
         </div>
         <div className={styles.rail}>
           <span className={styles.spectrum} aria-hidden="true"><i /><i /><i /></span>
-          <span className={styles.railLabel}>FREE STARTER PACK <span>8 PRESETS + 20 WAVS</span></span>
+          <Link className={styles.railLabel} href={`${productPage ? "" : PROTOCOL_PRODUCT_HREF}#${protocolEditionAnchors.free}`}>
+            FREE STARTER PACK <span>8 PRESETS + 20 WAVS</span> <b aria-hidden="true">{productPage ? "↓" : "↗"}</b>
+          </Link>
         </div>
       </div>
     </div>

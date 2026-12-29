@@ -1,0 +1,50 @@
+.player {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  pointer-events: auto;
+}
+
+.player button { cursor: pointer; border: 0; background: transparent; }
+.player svg { width: 20px; height: 20px; fill: currentColor; }
+
+.player .play {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  width: clamp(212px, 64vw, 268px);
+  min-height: 58px;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.play strong { font-weight: 850; letter-spacing: 0.035em; }
+.play small {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+}
+.play .duration { font-variant-numeric: tabular-nums; font-size: 11px; }
+.skip {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 48px;
+  color: #fff4f8;
+}
+.skip:hover { color: #d6fb75; }
+.skip:focus-visible { outline: 2px solid #d6fb75; }
+@media (max-width: 420px) {
+  .player { gap: 0; }
+  .player .play { padding-inline: 12px; gap: 8px; font-size: 11px; }
+  .play small { letter-spacing: 0.05em; }
+}
+@media (max-width: 350px) {
+  .player .play { width: 196px; gap: 6px; padding-inline: 9px; }
+  .play strong { font-size: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .player .play { transition: none; transform: none; }
+}

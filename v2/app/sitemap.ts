@@ -1,5 +1,9 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/seo";
+import { PROTOCOL_PRODUCT_HREF } from "@/lib/campaigns/christmas-2026";
+import { isProtocolPublished } from "@/lib/campaigns/protocol-seo";
+
+export const dynamic = "force-dynamic";
 
 const publicPaths = [
   "/",
@@ -13,5 +17,6 @@ const publicPaths = [
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  return publicPaths.map((path) => ({ url: `${SITE_URL}${path}` }));
+  const paths = isProtocolPublished() ? [...publicPaths, PROTOCOL_PRODUCT_HREF] : publicPaths;
+  return paths.map((path) => ({ url: `${SITE_URL}${path}` }));
 }

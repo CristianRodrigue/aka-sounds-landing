@@ -220,6 +220,17 @@
 }
 
 .railLabel > span { color: #504956; }
+.railLabel b { color: var(--lime); font-size: 16px; }
+.railLabel:hover, .railLabel:focus-visible { color: var(--lime); }
+@media (max-width: 430px) {
+  .rail .spectrum { gap: 2px; }
+  .rail .spectrum i { width: 10px; }
+  .railLabel { gap: 6px; }
+}
+@media (max-width: 350px) {
+  .rail .spectrum { display: none; }
+  .railLabel { margin-inline: auto; }
+}
 .spectrum { display: flex; gap: 4px; transform: skewX(-33deg); padding-inline-start: 3px; }
 .spectrum i { width: 20px; height: 8px; background: var(--lime); }
 .spectrum i:nth-child(2) { background: #eeb0cf; }

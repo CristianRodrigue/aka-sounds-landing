@@ -5484,7 +5484,7 @@ html {
   z-index: 0;
   background:
     linear-gradient(rgba(7, 7, 7, 0.28), rgba(7, 7, 7, 0.78)),
-    url("/assets/HARDTECHNO-ESSENTIALS-VOL.-1.jpg") center / cover no-repeat;
+    url("/assets/visual-intro-poster.webp") center / cover no-repeat;
   filter: grayscale(1) contrast(1.05);
 }
 
@@ -5558,6 +5558,7 @@ html {
 }
 
 .visual-intro-tagline {
+  text-wrap: balance;
   margin: 0;
   color: rgba(241, 241, 237, 0.72);
   font-family: "Inter", sans-serif;
@@ -6582,6 +6583,17 @@ html.nav-scrolled .site-nav {
 @media (max-width: 600px) {
   .site-nav-links { gap: 8px; }
   .site-nav-links a { font-size: 8px; letter-spacing: 0.55px; }
+}
+
+@media (max-width: 375px) {
+  body:has(.aka-homepage) { min-width: 0; }
+  .aka-homepage .site-nav-links {
+    inset-inline: 60px 12px;
+    grid-template-columns: repeat(4, auto);
+    gap: 4px;
+  }
+  .aka-homepage .site-nav-links a { width: auto; letter-spacing: 0.15px; }
+  .aka-homepage .visual-intro-copy { padding-inline: 8px; }
 }
 
 /* C7.1 — port the legacy expressive player into the current audio section. */
